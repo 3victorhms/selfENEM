@@ -30,6 +30,7 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        navigateFallbackDenylist: [/privacidade\.html$/],
         runtimeCaching: [
           {
             // questões e índices de vídeos: usa a cópia salva e atualiza em segundo plano

@@ -368,3 +368,4 @@ button.link { border: none; background: none; color: var(--acao); font-weight: 6
 .botao-google:hover { border-color: var(--texto); }
 .ou { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--suave); font-size: .85rem; }
 .ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
+.legal { text-align: center; margin: 0; font-size: .8rem; } .legal a { color: var(--acao); }

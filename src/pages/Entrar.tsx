@@ -95,6 +95,7 @@ export default function Entrar() {
         <button className="botao-primario" type="submit" disabled={enviando}>{botao}</button>
         {modo === 'entrar' && <button type="button" className="link" onClick={() => trocar('codigo')}>Esqueci a senha: entrar com código por e-mail</button>}
         {modo === 'codigo' && <button type="button" className="link" onClick={() => trocar('entrar')}>Voltar para entrar com senha</button>}
+        <p className="dica legal">Ao entrar, você concorda com a <a href={`${import.meta.env.BASE_URL}privacidade.html`}>Política de Privacidade</a>.</p>
       </form>
     </section>
   )
