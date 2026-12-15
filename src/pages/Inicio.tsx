@@ -54,7 +54,7 @@ export default function Inicio() {
             return (
               <div key={a.id} className="area-linha" style={{ '--cor': a.cor } as React.CSSProperties}>
                 <div className="area-nome">
-                  <span>{a.nome.replace(' e suas Tecnologias', '')}</span>
+                  <span>{a.nome.split(',')[0].replace(' e suas Tecnologias', '')}</span>
                   <span className="area-num">{total ? `${pct}% de acerto em ${total}` : 'sem questões ainda'}</span>
                 </div>
                 <div className="barra"><span style={{ width: `${pct}%` }} /></div>

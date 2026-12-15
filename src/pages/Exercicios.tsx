@@ -10,9 +10,22 @@ import { avisar } from '../lib/aviso'
 // Palavras do comando da questão que mudam a resposta: destacadas como marca-texto.
 const COMANDO = /\b(n[ãa]o|exceto|incorret[ao]s?|corret[ao]s?|falsa|verdadeir[ao]|principal|mais adequad[ao]|infere-se|conclui-se|evidencia|critica|aproximadamente|m[íi]nim[ao]|m[áa]xim[ao]|maior|menor)\b/gi
 
+/** Separa o comando (última frase) do texto-base que às vezes vem junto, e só marca o comando. */
+export function separarComando(texto: string): { corpo: string; comando: string } {
+  const t = texto.trim()
+  const i = t.lastIndexOf('. ', t.length - 2)
+  return i >= 0 ? { corpo: t.slice(0, i + 1), comando: t.slice(i + 2) } : { corpo: '', comando: t }
+}
+
 function ComandoMarcado({ texto }: { texto: string }) {
-  const partes = texto.split(COMANDO)
-  return <p className="comando">{partes.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))}</p>
+  const { corpo, comando } = separarComando(texto)
+  const partes = comando.split(COMANDO)
+  return (
+    <>
+      {corpo && <p>{corpo}</p>}
+      <p className="comando">{partes.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))}</p>
+    </>
+  )
 }
 
 export default function Exercicios() {

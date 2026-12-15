@@ -55,3 +55,13 @@ describe('idDoYoutube', () => {
     expect(idDoYoutube('https://example.com')).toBeNull()
   })
 })
+
+describe('separarComando', () => {
+  it('isola a última frase como comando', async () => {
+    const { separarComando } = await import('../pages/Exercicios')
+    const r = separarComando('Texto longo. Acesso em: 5 nov. 2021. Nesse texto, a estratégia usada foi')
+    expect(r.comando).toBe('Nesse texto, a estratégia usada foi')
+    expect(r.corpo).toBe('Texto longo. Acesso em: 5 nov. 2021.')
+    expect(separarComando('Assinale a correta')).toEqual({ corpo: '', comando: 'Assinale a correta' })
+  })
+})
