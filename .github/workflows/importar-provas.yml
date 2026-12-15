@@ -1,0 +1,30 @@
+name: Importar provas do INEP
+# Baixa os PDFs oficiais das provas que a API enem.dev não tem (2024 em diante e reaplicações),
+# extrai as questões e entrega o resultado como artefato (public/inep), para revisar e salvar no repositório.
+# Rode manualmente (aba Actions) quando sair prova nova.
+on:
+  workflow_dispatch:
+    inputs:
+      anos:
+        description: 'Anos separados por espaço (vazio = 2010 a 2026)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install enem
+      - run: python scripts/importar_inep.py ${{ github.event.inputs.anos }}
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provas-inep
+          path: public/inep
+          if-no-files-found: warn
