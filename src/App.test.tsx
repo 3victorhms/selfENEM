@@ -77,3 +77,33 @@ describe('PDF da lista', () => {
     expect(container.querySelector('.imp-gabarito')).toBeNull()
   })
 })
+
+describe('Questões: cortar e confirmar', () => {
+  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+  it('marca só depois de confirmar e não deixa escolher alternativa cortada', async () => {
+    const q = {
+      title: 'Q1', index: 1, discipline: 'matematica', language: null, year: 2023, context: 'Texto base.', files: [],
+      correctAlternative: 'C', alternativesIntroduction: 'Qual é a resposta?',
+      alternatives: ['A', 'B', 'C', 'D', 'E'].map((l) => ({ letter: l, text: `Opção ${l}`, file: null, isCorrect: l === 'C' })),
+    }
+    vi.stubGlobal('fetch', async (url: string) => ({
+      ok: true, status: 200,
+      json: async () => (String(url).includes('provas') ? [{ title: 'ENEM 2023', year: 2023 }] : [q]),
+    }))
+    window.location.hash = '#/questoes'
+    render(<HashRouter><App /></HashRouter>)
+    fireEvent.click(await screen.findByText('Montar lista'))
+    await screen.findAllByText('Qual é a resposta?')
+    // cortar A: fica riscada e não pode ser escolhida
+    fireEvent.click(screen.getByLabelText('Cortar alternativa A'))
+    const alt = (l: string) => document.querySelector(`article.questao li:nth-child(${'ABCDE'.indexOf(l) + 1}) button.alt`) as HTMLButtonElement
+    expect(alt('A').disabled).toBe(true)
+    // escolher B ainda não responde
+    fireEvent.click(alt('B'))
+    expect(screen.queryByText(/Sua resposta, incorreta/)).toBeNull()
+    fireEvent.click(screen.getByText('Confirmar resposta B'))
+    expect(screen.getByText('Sua resposta, incorreta')).toBeTruthy()
+    expect(screen.getByText('Correta')).toBeTruthy()
+  })
+})

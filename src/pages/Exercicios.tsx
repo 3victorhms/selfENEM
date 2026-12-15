@@ -40,6 +40,24 @@ export default function Exercicios() {
   const [quantidade, setQuantidade] = useState(Number(params.get('quantidade')) || 10)
   const [lista, setLista] = useState<Questao[] | null>(null)
   const [marcadas, setMarcadas] = useState<Record<string, string>>({})
+  // antes de confirmar: alternativa escolhida e alternativas cortadas (riscadas) por questão
+  const [selecionadas, setSelecionadas] = useState<Record<string, string>>({})
+  const [cortadas, setCortadas] = useState<Record<string, string[]>>({})
+
+  function selecionar(chave: string, letra: string) {
+    if (marcadas[chave] || cortadas[chave]?.includes(letra)) return
+    setSelecionadas((s) => ({ ...s, [chave]: s[chave] === letra ? '' : letra }))
+  }
+
+  function cortar(chave: string, letra: string) {
+    if (marcadas[chave]) return
+    setCortadas((c) => {
+      const atual = c[chave] ?? []
+      return { ...c, [chave]: atual.includes(letra) ? atual.filter((l) => l !== letra) : [...atual, letra] }
+    })
+    // cortar a alternativa escolhida desfaz a escolha
+    setSelecionadas((s) => (s[chave] === letra ? { ...s, [chave]: '' } : s))
+  }
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
   const [comGabarito, setComGabarito] = useState(true)
@@ -177,10 +195,15 @@ export default function Exercicios() {
             {q.alternativesIntroduction && <ComandoMarcado texto={q.alternativesIntroduction} />}
             <ol className="alternativas">
               {q.alternatives.map((a) => {
-                const estado = !marcada ? '' : a.letter === q.correctAlternative ? 'certa' : a.letter === marcada ? 'errada' : 'apagada'
+                const cortada = (cortadas[chave] ?? []).includes(a.letter)
+                const escolhida = !marcada && selecionadas[chave] === a.letter
+                const estado = !marcada
+                  ? (escolhida ? 'escolhida' : '')
+                  : a.letter === q.correctAlternative ? 'certa' : a.letter === marcada ? 'errada' : 'apagada'
                 return (
-                  <li key={a.letter}>
-                    <button className={estado} onClick={() => responder(q, a.letter)} disabled={!!marcada}>
+                  <li key={a.letter} className={cortada && !marcada ? 'cortada' : ''}>
+                    <button className={`alt ${estado}`} onClick={() => selecionar(chave, a.letter)} disabled={!!marcada || cortada}
+                      aria-pressed={!marcada ? escolhida : undefined}>
                       <span className="letra">{a.letter}</span>
                       <span className="alt-texto">
                         {a.text}{a.file && <img src={a.file} alt={`Alternativa ${a.letter}`} loading="lazy" />}
@@ -188,10 +211,29 @@ export default function Exercicios() {
                         {estado === 'errada' && <small className="alt-status">Sua resposta, incorreta</small>}
                       </span>
                     </button>
+                    {!marcada && (
+                      <button className="cortar" onClick={() => cortar(chave, a.letter)} aria-pressed={cortada}
+                        aria-label={cortada ? `Desfazer corte da alternativa ${a.letter}` : `Cortar alternativa ${a.letter}`}
+                        title={cortada ? 'Desfazer corte' : 'Cortar alternativa'}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          {cortada
+                            ? <><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></>
+                            : <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9" /><path d="M14.5 14.5 20 20" /><path d="M8.1 8.1 12 12" /></>}
+                        </svg>
+                      </button>
+                    )}
                   </li>
                 )
               })}
             </ol>
+            {!marcada && (
+              <div className="confirmar">
+                <button className="botao-primario" disabled={!selecionadas[chave]} onClick={() => responder(q, selecionadas[chave])}>
+                  {selecionadas[chave] ? `Confirmar resposta ${selecionadas[chave]}` : 'Escolha uma alternativa'}
+                </button>
+                <small>Toque na tesoura para riscar as alternativas que você já descartou.</small>
+              </div>
+            )}
             {marcada && (
               <div className={`retorno ${acertou ? 'ok' : 'nok'}`}>
                 <h3>{acertou ? `Isso! A resposta é ${q.correctAlternative}.` : `Você marcou ${marcada}. A resposta é ${q.correctAlternative}.`}</h3>

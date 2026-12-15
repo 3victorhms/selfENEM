@@ -253,7 +253,7 @@ label.chip {
 .barra-pdf p { margin: 2px 0 8px; color: var(--suave); font-size: .9rem; }
 .placar {
   position: sticky; top: 61px; z-index: 3; display: flex; justify-content: space-between; font-weight: 700;
-  background: var(--fundo); padding: 10px 2px; margin-bottom: 10px;
+  background: var(--superficie); border: 1px solid var(--linha); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: .92rem;
 }
 .questao { margin-bottom: 16px; }
 .questao-topo { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 6px; }
@@ -264,8 +264,19 @@ label.chip {
 .comando { font-weight: 700; }
 mark { background: color-mix(in srgb, var(--certo) 22%, transparent); color: inherit; padding: 0 4px; border-radius: 5px; }
 .alternativas { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
-.alternativas button { width: 100%; text-align: left; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; }
-.alternativas button:not(:disabled):hover { border-color: var(--acao); }
+.alternativas li { display: flex; gap: 8px; align-items: stretch; }
+.alternativas .alt { flex: 1; min-width: 0; text-align: left; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; min-height: 48px; }
+.alternativas .alt:not(:disabled):hover { border-color: var(--acao); }
+.alternativas .escolhida { border: 1.5px solid var(--acao); background: var(--acao-suave); }
+.alternativas .escolhida .letra { background: var(--acao); color: #fff; }
+.alternativas .cortar { flex: none; width: 48px; display: grid; place-items: center; padding: 0; border-radius: 12px; color: var(--suave); }
+.alternativas .cortar:hover { color: var(--texto); border-color: var(--texto); }
+.alternativas .cortada .alt { opacity: .5; cursor: default; }
+.alternativas .cortada .alt-texto { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.alternativas .cortada .cortar { color: var(--acao); border-color: var(--acao); }
+.confirmar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.confirmar small { color: var(--suave); flex: 1 1 220px; }
+@media (max-width: 560px) { .confirmar .botao-primario { width: 100%; } }
 .letra { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--superficie-2); display: grid; place-items: center; font-weight: 700; font-size: .88rem; }
 .alt-texto { flex: 1; }
 .alt-status { display: block; font-weight: 700; margin-top: 4px; }
@@ -369,3 +380,29 @@ button.link { border: none; background: none; color: var(--acao); font-weight: 6
 .ou { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--suave); font-size: .85rem; }
 .ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
 .legal { text-align: center; margin: 0; font-size: .8rem; } .legal a { color: var(--acao); }
+
+/* ---------- Celular e tablet ---------- */
+@media (min-width: 600px) and (max-width: 899px) {
+  main { padding: 28px 28px 110px; }
+}
+@media (min-width: 640px) and (max-width: 999px) {
+  .painel-grade { grid-template-columns: 1fr 1fr; align-items: start; }
+  .painel-grade > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 599px) {
+  main { padding: 18px 14px 96px; }
+  h1 { font-size: 1.55rem; }
+  /* matérias viram uma lista compacta: ícone à esquerda, texto à direita */
+  .grade-materias { grid-template-columns: 1fr; gap: 10px; }
+  .cartao.materia { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 2px; align-items: center; padding: 14px 16px; }
+  .materia .selo-icone { grid-row: 1 / span 3; width: 48px; height: 48px; border-radius: 14px; }
+  .materia b { margin: 0; font-size: 1rem; }
+  .materia .barra { margin-top: 6px; }
+  /* colar link da aula: botão vai para baixo do campo */
+  .colar-linha { flex-wrap: wrap; }
+  .colar-linha input { flex: 1 1 100%; }
+  .colar-linha button { flex: 1 1 100%; min-height: 44px; }
+  .cartao { padding: 16px; }
+  .alternativas .alt { padding: 12px; gap: 10px; }
+  .alternativas .cortar { width: 44px; }
+}

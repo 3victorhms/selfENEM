@@ -82,7 +82,7 @@ export default function Estudar() {
                 <Link key={m.id} to={`/estudar?materia=${m.id}`} className="cartao materia" style={{ '--cor': a.cor } as React.CSSProperties}>
                   <Selo nome={m.id} cor={a.cor} tamanho="g" />
                   <b>{m.nome}</b>
-                  <small>{m.topicos.length} tópicos, {praticados} praticados</small>
+                  <small>{m.topicos.length} {m.topicos.length === 1 ? 'tópico' : 'tópicos'}, {praticados} {praticados === 1 ? 'praticado' : 'praticados'}</small>
                   <div className="barra fina"><span style={{ width: `${(100 * praticados) / m.topicos.length}%` }} /></div>
                 </Link>
               )

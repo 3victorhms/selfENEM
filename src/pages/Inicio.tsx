@@ -39,7 +39,7 @@ export default function Inicio() {
         </div>
         <div className="numeros">
           <div className="numero"><Selo nome="calendario" cor="var(--acao)" /><span><b>{semanasAteProva(perfil, hoje)}</b> semanas até a prova</span></div>
-          <div className="numero"><Selo nome="check" cor="var(--a-natureza)" /><span><b>{diasEstudados}</b> dias estudados</span></div>
+          <div className="numero"><Selo nome="check" cor="var(--a-natureza)" /><span><b>{diasEstudados}</b> {diasEstudados === 1 ? 'dia estudado' : 'dias estudados'}</span></div>
           <Link to="/estudar?ver=ciclos" className="numero"><Selo nome="ciclo" cor={ciclo.cor} /><span>Ciclo<b className="linha">{ciclo.nome}</b></span></Link>
         </div>
       </div>
