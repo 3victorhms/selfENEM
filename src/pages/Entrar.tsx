@@ -11,7 +11,15 @@ export default function Entrar() {
   const [senha, setSenha] = useState('')
   const [codigo, setCodigo] = useState('')
   const [codigoEnviado, setCodigoEnviado] = useState(false)
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(() => {
+    // o login do Google volta com ?error=... quando algo dá errado
+    const e = new URLSearchParams(window.location.search).get('error')
+    if (!e) return ''
+    window.history.replaceState(null, '', window.location.pathname + window.location.hash)
+    return e === 'account_not_linked'
+      ? 'Esse e-mail já tem uma conta criada com senha. Entre com a senha (ou com código por e-mail).'
+      : 'Não foi possível entrar com o Google. Tente de novo.'
+  })
   const [enviando, setEnviando] = useState(false)
 
   async function executar(acao: () => Promise<void>) {
