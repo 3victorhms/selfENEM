@@ -13,7 +13,7 @@ export default function ListaImpressa({ lista, comGabarito, filtro }: { lista: Q
       </header>
       {lista.map((q, i) => (
         <article key={`${q.year}-${q.index}-${q.language ?? ''}`} className="imp-questao">
-          <h2>Questão {i + 1} <small>(ENEM {q.year}, nº {q.index})</small></h2>
+          <h2>Questão {i + 1} <small>(ENEM {q.year}{q.prova?.endsWith('reaplicacao') ? ' (reaplicação)' : ''}, nº {q.index})</small></h2>
           {q.context && <div className="imp-contexto"><Markdown>{q.context}</Markdown></div>}
           {q.files.filter((f) => !q.context?.includes(f)).map((f) => <img key={f} src={f} alt="" />)}
           {q.alternativesIntroduction && <p className="imp-comando">{q.alternativesIntroduction}</p>}
@@ -31,7 +31,7 @@ export default function ListaImpressa({ lista, comGabarito, filtro }: { lista: Q
             <thead><tr><th>Questão</th><th>Resposta</th><th>Origem</th></tr></thead>
             <tbody>
               {lista.map((q, i) => (
-                <tr key={i}><td>{i + 1}</td><td><b>{q.correctAlternative}</b></td><td>ENEM {q.year}, nº {q.index}</td></tr>
+                <tr key={i}><td>{i + 1}</td><td><b>{q.correctAlternative}</b></td><td>ENEM {q.year}{q.prova?.endsWith('reaplicacao') ? ' (reaplicação)' : ''}, nº {q.index}</td></tr>
               ))}
             </tbody>
           </table>

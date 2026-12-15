@@ -24,15 +24,21 @@ export interface Questao {
   correctAlternative: string
   alternativesIntroduction: string | null
   alternatives: Alternativa[]
+  prova?: string // id da prova, quando não é a regular do ano
 }
 
 export interface Prova {
   title: string
   year: number
+  id?: string // "2024" ou "2024-reaplicacao"; sem id, é a prova regular do ano (API enem.dev)
+  tipo?: 'regular' | 'reaplicacao'
+  arquivo?: string // caminho do JSON das questões, para provas importadas do INEP
 }
 
+export const idProva = (p: Prova) => p.id ?? String(p.year)
+
 const base = import.meta.env.BASE_URL
-const cache = new Map<number, Promise<Questao[]>>()
+const cache = new Map<string, Promise<Questao[]>>()
 
 async function getJSON<T>(url: string, tentativas = 4): Promise<T> {
   for (let i = 0; ; i++) {
@@ -47,28 +53,40 @@ async function getJSON<T>(url: string, tentativas = 4): Promise<T> {
   }
 }
 
-export async function listarProvas(): Promise<Prova[]> {
-  try {
-    return await getJSON<Prova[]>(`${base}data/provas.json`)
-  } catch {
-    return getJSON<Prova[]>(`${API}/exams`)
-  }
+let provas: Promise<Prova[]> | null = null
+
+/** Provas regulares (enem.dev) mais as importadas dos PDFs do INEP (anos novos e reaplicações). */
+export function listarProvas(): Promise<Prova[]> {
+  provas ??= (async () => {
+    const regulares = await getJSON<Prova[]>(`${base}data/provas.json`).catch(() => getJSON<Prova[]>(`${API}/exams`))
+    const inep = await getJSON<Prova[]>(`${base}inep/provas.json`, 0).catch(() => [] as Prova[])
+    const ids = new Set(regulares.map(idProva))
+    return [...regulares.map(({ title, year }) => ({ title, year })), ...inep.filter((p) => !ids.has(idProva(p)))]
+      .sort((a, b) => b.year - a.year || idProva(a).localeCompare(idProva(b)))
+  })()
+  provas.catch(() => { provas = null })
+  return provas
 }
 
-export function questoesDoAno(ano: number): Promise<Questao[]> {
-  if (!cache.has(ano)) {
+export function questoesDaProva(id: string): Promise<Questao[]> {
+  if (!cache.has(id)) {
     const p = (async () => {
+      const prova = (await listarProvas().catch(() => [] as Prova[])).find((x) => idProva(x) === id)
+      if (prova?.arquivo) return getJSON<Questao[]>(`${base}${prova.arquivo}`)
       try {
-        return await getJSON<Questao[]>(`${base}data/questoes/${ano}.json`)
+        return await getJSON<Questao[]>(`${base}data/questoes/${id}.json`)
       } catch {
-        return baixarDaApi(ano)
+        return baixarDaApi(Number(id))
       }
     })()
-    p.catch(() => cache.delete(ano))
-    cache.set(ano, p)
+    p.catch(() => cache.delete(id))
+    cache.set(id, p)
   }
-  return cache.get(ano)!
+  return cache.get(id)!
 }
+
+/** Compatibilidade: questões da prova regular de um ano. */
+export const questoesDoAno = (ano: number) => questoesDaProva(String(ano))
 
 export async function baixarDaApi(ano: number, fetchJSON = getJSON): Promise<Questao[]> {
   const todas: Questao[] = []
@@ -114,12 +132,13 @@ export function topicosDaQuestao(q: Questao): string[] {
 }
 
 export function chaveQuestao(q: Questao): string {
-  return `${q.year}-${q.index}${q.language ? '-' + q.language : ''}`
+  return `${q.prova ?? q.year}-${q.index}${q.language ? '-' + q.language : ''}`
 }
 
 /** Monta uma lista de exercícios a partir de vários anos, filtrando por área ou tópico. */
 export async function montarLista(opts: {
-  anos: number[]
+  provas?: string[]
+  anos?: number[]
   area?: AreaId
   topico?: string
   lingua?: string
@@ -128,7 +147,8 @@ export async function montarLista(opts: {
   aleatorio?: () => number
 }): Promise<Questao[]> {
   const rnd = opts.aleatorio ?? Math.random
-  const listas = await Promise.all(opts.anos.map((a) => questoesDoAno(a).catch(() => [] as Questao[])))
+  const ids = opts.provas ?? (opts.anos ?? []).map(String)
+  const listas = await Promise.all(ids.map((id) => questoesDaProva(id).catch(() => [] as Questao[])))
   let qs = listas.flat()
   qs = qs.filter((q) => !q.language || q.language === (opts.lingua ?? 'ingles'))
   if (opts.area) qs = qs.filter((q) => q.discipline === opts.area)

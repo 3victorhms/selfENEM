@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Markdown from 'react-markdown'
 import { AREAS, TODOS_TOPICOS, areaDe, type AreaId } from '../data/matriz'
 import { buscaYoutube } from '../data/videos'
-import { chaveQuestao, listarProvas, montarLista, topicosDaQuestao, type Questao } from '../lib/questoes'
+import { chaveQuestao, idProva, listarProvas, montarLista, topicosDaQuestao, type Prova, type Questao } from '../lib/questoes'
 import { setEstado, useEstado } from '../lib/storage'
 import { avisar } from '../lib/aviso'
 import Icone from '../components/Icone'
@@ -33,8 +33,8 @@ function ComandoMarcado({ texto }: { texto: string }) {
 export default function Exercicios() {
   const [params] = useSearchParams()
   const { perfil, respostas } = useEstado()
-  const [anos, setAnos] = useState<number[]>([])
-  const [escolhidos, setEscolhidos] = useState<number[]>([])
+  const [anos, setAnos] = useState<Prova[]>([])
+  const [escolhidos, setEscolhidos] = useState<string[]>([])
   const [area, setArea] = useState<AreaId | ''>('')
   const [topico, setTopico] = useState(params.get('topico') ?? '')
   const [quantidade, setQuantidade] = useState(Number(params.get('quantidade')) || 10)
@@ -72,9 +72,8 @@ export default function Exercicios() {
   useEffect(() => {
     listarProvas()
       .then((ps) => {
-        const ys = ps.map((p) => p.year).sort((a, b) => b - a)
-        setAnos(ys)
-        setEscolhidos(ys.slice(0, 5))
+        setAnos(ps)
+        setEscolhidos(ps.filter((p) => p.tipo !== 'reaplicacao').slice(0, 5).map(idProva))
       })
       .catch(() => setErro('Não foi possível carregar a lista de provas. Confira a conexão e recarregue a página.'))
   }, [])
@@ -88,7 +87,7 @@ export default function Exercicios() {
     setMarcadas({})
     try {
       const qs = await montarLista({
-        anos: escolhidos, area: area || undefined, topico: topico || undefined,
+        provas: escolhidos, area: area || undefined, topico: topico || undefined,
         lingua: perfil?.lingua, quantidade, jaFeitas: new Set(respostas.map((r) => r.chave)),
       })
       setLista(qs)
@@ -117,7 +116,7 @@ export default function Exercicios() {
 
   const descricaoFiltro = [
     tpAtual ? tpAtual.nome : area ? AREAS.find((a) => a.id === area)!.nome : 'Todas as áreas',
-    `provas ${[...escolhidos].sort().join(', ')}`,
+    `provas ${[...escolhidos].sort().join(', ').replaceAll('-reaplicacao', ' reaplicação')}`,
   ].join(', ')
 
   const respondidas = lista?.filter((q) => marcadas[chaveQuestao(q)]) ?? []
@@ -145,13 +144,16 @@ export default function Exercicios() {
         <fieldset>
           <legend>Provas</legend>
           <div className="chips">
-            {anos.map((a) => (
-              <label key={a} className="chip">
-                <input type="checkbox" checked={escolhidos.includes(a)}
-                  onChange={() => setEscolhidos(escolhidos.includes(a) ? escolhidos.filter((x) => x !== a) : [...escolhidos, a])} />
-                {a}
-              </label>
-            ))}
+            {anos.map((p) => {
+              const a = idProva(p)
+              return (
+                <label key={a} className="chip">
+                  <input type="checkbox" checked={escolhidos.includes(a)}
+                    onChange={() => setEscolhidos(escolhidos.includes(a) ? escolhidos.filter((x) => x !== a) : [...escolhidos, a])} />
+                  {p.year}{p.tipo === 'reaplicacao' ? ' reaplicação' : ''}
+                </label>
+              )
+            })}
           </div>
         </fieldset>
         <button className="botao-primario" disabled={carregando || escolhidos.length === 0} onClick={gerar}>
@@ -188,7 +190,7 @@ export default function Exercicios() {
           <article key={chave} className="cartao questao" style={{ '--cor': cor } as React.CSSProperties}>
             <header className="questao-topo">
               <span>Questão {i + 1}</span>
-              <span className="questao-origem">ENEM {q.year}, nº {q.index}</span>
+              <span className="questao-origem">ENEM {q.year}{q.prova?.endsWith('reaplicacao') ? ' (reaplicação)' : ''}, nº {q.index}</span>
             </header>
             {q.context && <div className="contexto"><Markdown>{q.context}</Markdown></div>}
             {q.files.filter((f) => !q.context?.includes(f)).map((f) => <img key={f} src={f} alt="" loading="lazy" />)}
