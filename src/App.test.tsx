@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup } from '@testing-library/react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { HashRouter } from 'react-router-dom'
 import App from './App'
 
 describe('App', () => {
+  afterEach(cleanup)
+
   it('primeiro acesso pede o perfil e depois mostra a rotina de hoje', () => {
     render(<HashRouter><App /></HashRouter>)
     expect(screen.getByText('Vamos montar sua rotina')).toBeTruthy()
@@ -14,8 +17,34 @@ describe('App', () => {
       if (!box.checked) fireEvent.click(box)
     }
     fireEvent.click(screen.getByText('Criar minha rotina'))
-    expect(screen.getByText('Olá, Ana!')).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Hoje' })).toBeTruthy()
-    expect(document.querySelectorAll('.sessao').length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Ana, faltam \d+ semanas$/)
+    expect(screen.getByRole('heading', { name: 'Metas de hoje' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Constância' })).toBeTruthy()
+    const sessoes = document.querySelectorAll('.sessao')
+    expect(sessoes.length).toBeGreaterThan(0)
+    // marcar uma sessão risca a meta e mostra o aviso
+    fireEvent.click(sessoes[0].querySelector('button.marcar')!)
+    expect(sessoes[0].classList.contains('feita')).toBe(true)
+    expect(screen.getByRole('status').textContent).toMatch(/Concluído|Metas de hoje concluídas/)
+  })
+
+  it('Estudar alterna entre disciplinas e ciclos', () => {
+    window.location.hash = '#/estudar'
+    render(<HashRouter><App /></HashRouter>)
+    expect(screen.getByRole('heading', { name: 'Linguagens, Códigos e suas Tecnologias' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Por ciclo' }))
+    expect(screen.getByRole('heading', { name: /Nivelamento/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Ataque/ })).toBeTruthy()
+  })
+
+  it('tela de estudo aceita um link do YouTube e mostra o player', () => {
+    window.location.hash = '#/estudar/probabilidade'
+    render(<HashRouter><App /></HashRouter>)
+    expect(screen.getByRole('heading', { level: 1, name: 'Probabilidade e análise combinatória' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Link da aula'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } })
+    fireEvent.click(screen.getByText('Usar esta aula'))
+    expect(document.querySelector('iframe')!.getAttribute('src')).toContain('/embed/dQw4w9WgXcQ')
+    fireEvent.click(screen.getByText('Modo foco'))
+    expect(document.querySelector('.materiais')).toBeNull()
   })
 })

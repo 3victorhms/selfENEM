@@ -203,3 +203,31 @@ export const TODOS_TOPICOS = MATERIAS.flatMap((m) => m.topicos.map((tp) => ({ ..
 export function areaDe(id: AreaId): Area {
   return AREAS.find((a) => a.id === id)!
 }
+
+// ---------- Ciclos de estudo ----------
+// Outra forma de navegar: em vez de "por matéria", por objetivo de aprendizado.
+export type CicloId = 'nivelamento' | 'construcao' | 'ataque'
+
+export interface Ciclo {
+  id: CicloId
+  nome: string
+  objetivo: string
+  cor: string
+}
+
+export const CICLOS: Ciclo[] = [
+  { id: 'nivelamento', nome: 'Nivelamento', objetivo: 'Recuperar a base que todas as outras matérias usam: leitura, contas, gráficos e conceitos de partida.', cor: '#38bdf8' },
+  { id: 'construcao', nome: 'Construção', objetivo: 'Aprender a teoria dos temas que mais caem, sempre com videoaula seguida de exercícios.', cor: '#a78bfa' },
+  { id: 'ataque', nome: 'Ataque', objetivo: 'Treinar no formato da prova: muitas questões, simulados cronometrados e revisão dos erros.', cor: '#f472b6' },
+]
+
+/** Tópicos de base, estudados primeiro no Nivelamento. */
+export const NIVELAMENTO = new Set([
+  'interpretacao', 'generos', 'gramatica', 'basica', 'escalas-medidas', 'geometria-plana', 'estatistica',
+  'cartografia', 'citologia', 'estequiometria', 'mecanica', 'brasil-colonia', 'filo-antiga',
+])
+
+export function cicloDoTopico(id: string, peso: number): CicloId {
+  if (NIVELAMENTO.has(id)) return 'nivelamento'
+  return peso === 3 ? 'ataque' : 'construcao'
+}

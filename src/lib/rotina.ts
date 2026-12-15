@@ -1,4 +1,4 @@
-import { AREAS, MATERIAS, type Materia, type Topico } from '../data/matriz'
+import { AREAS, MATERIAS, NIVELAMENTO, type CicloId, type Materia, type Topico } from '../data/matriz'
 import type { Perfil } from './storage'
 
 export type TipoSessao = 'teoria' | 'exercicios' | 'revisao' | 'simulado' | 'redacao'
@@ -16,8 +16,10 @@ export interface Sessao {
 export const MINUTOS_SESSAO = 50
 const DIA_MS = 86_400_000
 
+/** Data AAAA-MM-DD no fuso do aparelho (para "hoje" não virar amanhã às 21h no Brasil). */
 export function isoDia(d: Date): string {
-  return d.toISOString().slice(0, 10)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
 function parseDia(s: string): Date {
@@ -29,13 +31,28 @@ export function semanasAteProva(perfil: Perfil, hoje: Date): number {
 }
 
 /**
+ * Ciclo da semana: o aluno pode escolher no perfil; no automático,
+ * Nivelamento até ~34 semanas da prova, Ataque nas últimas 10 e Construção no meio.
+ */
+export function cicloAtual(perfil: Perfil, hoje: Date): CicloId {
+  if (perfil.ciclo && perfil.ciclo !== 'auto') return perfil.ciclo
+  const s = semanasAteProva(perfil, hoje)
+  if (s <= 10) return 'ataque'
+  if (s > 34) return 'nivelamento'
+  return 'construcao'
+}
+
+/**
  * Prioridade de um tópico: peso na prova, mais um bônus se a matéria é fraca,
  * e mais ainda quando o aluno erra muito naquele tópico.
  */
-export function prioridade(topico: Topico, materia: Materia, perfil: Perfil, dominio: Record<string, { dominio: number }>): number {
+export function prioridade(
+  topico: Topico, materia: Materia, perfil: Perfil, dominio: Record<string, { dominio: number }>, ciclo: CicloId = 'construcao',
+): number {
   const fraco = perfil.materiasFracas.includes(materia.id) ? 1.5 : 1
   const dom = dominio[topico.id]?.dominio ?? 0.3
-  return topico.peso * fraco * (1.3 - dom)
+  const base = ciclo === 'nivelamento' && NIVELAMENTO.has(topico.id) ? 2.5 : 1
+  return topico.peso * fraco * base * (1.3 - dom)
 }
 
 /**
@@ -60,11 +77,12 @@ export function gerarSemana(
 
   const total = Math.max(1, Math.round((perfil.horasSemana * 60) / MINUTOS_SESSAO))
   const reta = semanasAteProva(perfil, inicio) <= 4
+  const ciclo = cicloAtual(perfil, inicio)
 
   // fila de tópicos por prioridade, girando pelas áreas
   const porArea = AREAS.map((a) =>
     MATERIAS.filter((m) => m.area === a.id)
-      .flatMap((m) => m.topicos.map((tp) => ({ tp, m, p: prioridade(tp, m, perfil, dominio) })))
+      .flatMap((m) => m.topicos.map((tp) => ({ tp, m, p: prioridade(tp, m, perfil, dominio, ciclo) })))
       .sort((x, y) => y.p - x.p || x.tp.id.localeCompare(y.tp.id)),
   )
   // desloca a fila a cada semana para variar os tópicos
@@ -75,7 +93,7 @@ export function gerarSemana(
 
   const tarefas: Omit<Sessao, 'id' | 'data'>[] = []
   tarefas.push({ tipo: 'redacao', minutos: MINUTOS_SESSAO, titulo: 'Redação: escrever um texto e revisar pela competência' })
-  if (reta) {
+  if (reta || ciclo === 'ataque') {
     tarefas.push({ tipo: 'simulado', minutos: MINUTOS_SESSAO * 2, titulo: 'Simulado cronometrado (45 questões)' })
   }
   let a = semanaIndice % AREAS.length
@@ -84,7 +102,10 @@ export function gerarSemana(
     const fila = porArea[a]
     const item = fila[usados[a] % fila.length]
     usados[a]++
-    if (reta) {
+    if (ciclo === 'ataque' && !reta && (dominio[item.tp.id]?.dominio ?? 0.3) >= 0.5) {
+      // no Ataque, tópico que o aluno já domina vira só treino de questões
+      tarefas.push({ tipo: 'exercicios', minutos: MINUTOS_SESSAO, materia: item.m, topico: item.tp, titulo: `Questões: ${item.tp.nome}` })
+    } else if (reta) {
       tarefas.push({ tipo: 'revisao', minutos: MINUTOS_SESSAO, materia: item.m, topico: item.tp, titulo: `Revisão: ${item.tp.nome}` })
     } else {
       tarefas.push({ tipo: 'teoria', minutos: MINUTOS_SESSAO, materia: item.m, topico: item.tp, titulo: `Teoria + videoaula: ${item.tp.nome}` })

@@ -56,3 +56,20 @@ describe('gerarSemana', () => {
     expect(inicioDaSemana(new Date('2027-02-07T12:00:00Z')).toISOString().slice(0, 10)).toBe('2027-02-01')
   })
 })
+
+describe('ciclos', () => {
+  it('no Nivelamento puxa os tópicos de base', () => {
+    const s = gerarSemana({ ...perfil, ciclo: 'nivelamento' }, segunda)
+    const base = s.filter((x) => x.topico && ['interpretacao', 'basica', 'cartografia', 'citologia', 'estequiometria', 'mecanica', 'brasil-colonia', 'geometria-plana', 'estatistica', 'generos', 'gramatica', 'escalas-medidas', 'filo-antiga'].includes(x.topico.id))
+    expect(base.length).toBeGreaterThan(s.filter((x) => x.topico).length / 2)
+  })
+  it('no Ataque tem simulado toda semana', () => {
+    expect(gerarSemana({ ...perfil, ciclo: 'ataque' }, segunda).some((x) => x.tipo === 'simulado')).toBe(true)
+  })
+  it('automático: Nivelamento longe da prova, Ataque perto', async () => {
+    const { cicloAtual } = await import('./rotina')
+    expect(cicloAtual(perfil, new Date('2026-12-15T12:00:00Z'))).toBe('nivelamento')
+    expect(cicloAtual(perfil, new Date('2027-06-01T12:00:00Z'))).toBe('construcao')
+    expect(cicloAtual(perfil, new Date('2027-09-15T12:00:00Z'))).toBe('ataque')
+  })
+})

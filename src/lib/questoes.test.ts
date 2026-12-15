@@ -46,3 +46,12 @@ describe('montarLista', () => {
     expect(r.map((x) => x.language).sort()).toEqual(['espanhol', null].sort())
   })
 })
+
+describe('idDoYoutube', () => {
+  it('entende os formatos comuns de link', async () => {
+    const { idDoYoutube } = await import('./storage')
+    for (const l of ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10', 'https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/shorts/dQw4w9WgXcQ', 'dQw4w9WgXcQ'])
+      expect(idDoYoutube(l)).toBe('dQw4w9WgXcQ')
+    expect(idDoYoutube('https://example.com')).toBeNull()
+  })
+})

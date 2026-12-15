@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { CICLOS } from '../data/matriz'
 import { useEstado, dominioPorTopico } from '../lib/storage'
-import { gerarSemana, indiceSemana, inicioDaSemana, isoDia } from '../lib/rotina'
+import { cicloAtual, gerarSemana, indiceSemana, inicioDaSemana, isoDia } from '../lib/rotina'
 import SessaoCard from './SessaoCard'
 
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
@@ -13,22 +14,28 @@ export default function Rotina() {
   const inicio = inicioDaSemana(ref)
   const semana = gerarSemana(perfil, inicio, dominioPorTopico(respostas), indiceSemana(ref))
   const dias = [...new Set(semana.map((s) => s.data))]
+  const ciclo = CICLOS.find((c) => c.id === cicloAtual(perfil, inicio))!
   return (
     <section>
       <h1>Rotina da semana</h1>
-      <div className="linha entre">
-        <button onClick={() => setDesloc(desloc - 1)}>← Anterior</button>
-        <span>Semana de {inicio.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</span>
-        <button onClick={() => setDesloc(desloc + 1)}>Próxima →</button>
+      <div className="semana-nav">
+        <button onClick={() => setDesloc(desloc - 1)} aria-label="Semana anterior">‹</button>
+        <span>Semana de {inicio.toLocaleDateString('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'long' })}</span>
+        <button onClick={() => setDesloc(desloc + 1)} aria-label="Próxima semana">›</button>
       </div>
-      <p className="dica">A rotina se ajusta sozinha: tópicos em que você erra mais voltam com mais frequência.</p>
-      {dias.length === 0 && <p className="card">Nenhuma sessão nesta semana.</p>}
-      {dias.map((d) => (
-        <div key={d}>
-          <h3>{DIAS[new Date(d + 'T12:00:00Z').getUTCDay()]} {d.split('-').reverse().slice(0, 2).join('/')}{d === isoDia(new Date()) ? ' (hoje)' : ''}</h3>
-          {semana.filter((s) => s.data === d).map((s) => <SessaoCard key={s.id} s={s} />)}
-        </div>
-      ))}
+      <p className="dica">Ciclo {ciclo.nome}: {ciclo.objetivo} Tópicos em que você erra mais voltam com mais frequência.</p>
+      {dias.length === 0 && <p className="vazio">Nenhuma sessão nesta semana. Confira os dias de estudo no seu perfil.</p>}
+      <div className="semana">
+        {dias.map((d) => {
+          const doDia = semana.filter((s) => s.data === d)
+          return (
+            <div key={d} className="dia">
+              <h3>{DIAS[new Date(d + 'T12:00:00Z').getUTCDay()]} {d.split('-').reverse().slice(0, 2).join('/')}{d === isoDia(new Date()) ? ', hoje' : ''}</h3>
+              {doDia.map((s) => <SessaoCard key={s.id} s={s} doDia={doDia} />)}
+            </div>
+          )
+        })}
+      </div>
     </section>
   )
 }

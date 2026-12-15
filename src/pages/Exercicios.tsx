@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import Markdown from 'react-markdown'
-import { AREAS, TODOS_TOPICOS, type AreaId } from '../data/matriz'
+import { AREAS, TODOS_TOPICOS, areaDe, type AreaId } from '../data/matriz'
+import { buscaYoutube } from '../data/videos'
 import { chaveQuestao, listarProvas, montarLista, topicosDaQuestao, type Questao } from '../lib/questoes'
 import { setEstado, useEstado } from '../lib/storage'
+import { avisar } from '../lib/aviso'
+
+// Palavras do comando da questão que mudam a resposta: destacadas como marca-texto.
+const COMANDO = /\b(n[ãa]o|exceto|incorret[ao]s?|corret[ao]s?|falsa|verdadeir[ao]|principal|mais adequad[ao]|infere-se|conclui-se|evidencia|critica|aproximadamente|m[íi]nim[ao]|m[áa]xim[ao]|maior|menor)\b/gi
+
+function ComandoMarcado({ texto }: { texto: string }) {
+  const partes = texto.split(COMANDO)
+  return <p className="comando">{partes.map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))}</p>
+}
 
 export default function Exercicios() {
   const [params] = useSearchParams()
@@ -25,10 +35,11 @@ export default function Exercicios() {
         setAnos(ys)
         setEscolhidos(ys.slice(0, 5))
       })
-      .catch(() => setErro('Não consegui carregar a lista de provas. Verifique a internet.'))
+      .catch(() => setErro('Não foi possível carregar a lista de provas. Confira a conexão e recarregue a página.'))
   }, [])
 
   const topicosDaArea = TODOS_TOPICOS.filter((tp) => !area || tp.materia.area === area)
+  const tpAtual = TODOS_TOPICOS.find((t) => t.id === topico)
 
   async function gerar() {
     setCarregando(true)
@@ -36,17 +47,13 @@ export default function Exercicios() {
     setMarcadas({})
     try {
       const qs = await montarLista({
-        anos: escolhidos,
-        area: area || undefined,
-        topico: topico || undefined,
-        lingua: perfil?.lingua,
-        quantidade,
-        jaFeitas: new Set(respostas.map((r) => r.chave)),
+        anos: escolhidos, area: area || undefined, topico: topico || undefined,
+        lingua: perfil?.lingua, quantidade, jaFeitas: new Set(respostas.map((r) => r.chave)),
       })
       setLista(qs)
-      if (qs.length === 0) setErro('Nenhuma questão encontrada com esses filtros. Tente incluir mais anos.')
+      if (qs.length === 0) setErro('Nenhuma questão com esses filtros. Marque mais provas ou escolha outro tópico.')
     } catch {
-      setErro('Falha ao baixar as questões. Tente de novo em alguns segundos.')
+      setErro('As questões não carregaram. Espere alguns segundos e tente de novo.')
     } finally {
       setCarregando(false)
     }
@@ -55,14 +62,16 @@ export default function Exercicios() {
   function responder(q: Questao, letra: string) {
     const chave = chaveQuestao(q)
     if (marcadas[chave]) return
-    setMarcadas({ ...marcadas, [chave]: letra })
+    const novas = { ...marcadas, [chave]: letra }
+    setMarcadas(novas)
     setEstado((e) => ({
       ...e,
-      respostas: [
-        ...e.respostas,
-        { chave, topicos: topicosDaQuestao(q), acertou: letra === q.correctAlternative, em: new Date().toISOString() },
-      ],
+      respostas: [...e.respostas, { chave, topicos: topicosDaQuestao(q), acertou: letra === q.correctAlternative, em: new Date().toISOString() }],
     }))
+    if (lista && lista.every((x) => novas[chaveQuestao(x)])) {
+      const certas = lista.filter((x) => novas[chaveQuestao(x)] === x.correctAlternative).length
+      avisar(`Lista concluída: ${certas} de ${lista.length} certas`, true)
+    }
   }
 
   const respondidas = lista?.filter((q) => marcadas[chaveQuestao(q)]) ?? []
@@ -70,8 +79,8 @@ export default function Exercicios() {
 
   return (
     <section>
-      <h1>Exercícios</h1>
-      <div className="card form">
+      <h1>Questões</h1>
+      <div className="filtros">
         <label>Área
           <select value={area} onChange={(e) => { setArea(e.target.value as AreaId | ''); setTopico('') }}>
             <option value="">Todas</option>
@@ -84,12 +93,12 @@ export default function Exercicios() {
             {topicosDaArea.map((tp) => <option key={tp.id} value={tp.id}>{tp.materia.nome}: {tp.nome}</option>)}
           </select>
         </label>
-        <label>Quantidade
+        <label className="curto">Quantidade
           <input type="number" min={1} max={90} value={quantidade} onChange={(e) => setQuantidade(Number(e.target.value))} />
         </label>
         <fieldset>
           <legend>Provas</legend>
-          <div className="anos">
+          <div className="chips">
             {anos.map((a) => (
               <label key={a} className="chip">
                 <input type="checkbox" checked={escolhidos.includes(a)}
@@ -99,43 +108,66 @@ export default function Exercicios() {
             ))}
           </div>
         </fieldset>
-        <button className="primario" disabled={carregando || escolhidos.length === 0} onClick={gerar}>
-          {carregando ? 'Montando lista…' : 'Montar lista'}
+        <button className="botao-primario" disabled={carregando || escolhidos.length === 0} onClick={gerar}>
+          {carregando ? 'Montando a lista…' : 'Montar lista'}
         </button>
-        {topico && <p className="dica">As questões são ligadas aos tópicos por palavras-chave, então às vezes aparece uma questão de tema vizinho.</p>}
       </div>
-      {erro && <p className="card erro">{erro}</p>}
+      {topico && <p className="dica">As questões são ligadas aos tópicos por palavras-chave, então às vezes aparece uma de tema vizinho.</p>}
+      {erro && <p className="erro">{erro}</p>}
       {lista && lista.length > 0 && (
-        <p className="placar">{certas} de {respondidas.length} certas · {lista.length} questões</p>
+        <div className="placar" aria-live="polite">
+          <span>{certas} certas de {respondidas.length} respondidas</span>
+          <span>{lista.length - respondidas.length} faltando</span>
+        </div>
       )}
       {lista?.map((q, i) => {
         const chave = chaveQuestao(q)
         const marcada = marcadas[chave]
+        const acertou = marcada === q.correctAlternative
+        const correta = q.alternatives.find((a) => a.letter === q.correctAlternative)
+        const tps = topicosDaQuestao(q).map((id) => TODOS_TOPICOS.find((t) => t.id === id)!).filter(Boolean)
+        const cor = q.discipline ? areaDe(q.discipline).cor : 'var(--acento)'
         return (
-          <article key={chave} className="card questao">
-            <small>Questão {i + 1} · {q.title}</small>
+          <article key={chave} className="questao" style={{ '--cor': cor } as React.CSSProperties}>
+            <header className="questao-topo">
+              <span>Questão {i + 1}</span>
+              <span className="questao-origem">ENEM {q.year}, nº {q.index}</span>
+            </header>
             {q.context && <div className="contexto"><Markdown>{q.context}</Markdown></div>}
             {q.files.filter((f) => !q.context?.includes(f)).map((f) => <img key={f} src={f} alt="" loading="lazy" />)}
-            {q.alternativesIntroduction && <p><b>{q.alternativesIntroduction}</b></p>}
+            {q.alternativesIntroduction && <ComandoMarcado texto={q.alternativesIntroduction} />}
             <ol className="alternativas">
               {q.alternatives.map((a) => {
-                const estado = !marcada ? '' : a.letter === q.correctAlternative ? 'certa' : a.letter === marcada ? 'errada' : ''
+                const estado = !marcada ? '' : a.letter === q.correctAlternative ? 'certa' : a.letter === marcada ? 'errada' : 'apagada'
                 return (
                   <li key={a.letter}>
                     <button className={estado} onClick={() => responder(q, a.letter)} disabled={!!marcada}>
-                      <b>{a.letter}</b> {a.text}
-                      {a.file && <img src={a.file} alt={`Alternativa ${a.letter}`} loading="lazy" />}
+                      <span className="letra">{a.letter}</span>
+                      <span>{a.text}{a.file && <img src={a.file} alt={`Alternativa ${a.letter}`} loading="lazy" />}</span>
                     </button>
                   </li>
                 )
               })}
             </ol>
-            {marcada && <p className={marcada === q.correctAlternative ? 'ok' : 'nok'}>
-              {marcada === q.correctAlternative ? 'Acertou!' : `Resposta certa: ${q.correctAlternative}`}
-            </p>}
+            {marcada && (
+              <div className={`retorno ${acertou ? 'ok' : 'nok'}`}>
+                <h3>{acertou ? `Isso! A resposta é ${q.correctAlternative}.` : `Você marcou ${marcada}. A resposta é ${q.correctAlternative}.`}</h3>
+                {!acertou && correta?.text && <p>Alternativa correta: <span className="realce-certo">{correta.text}</span></p>}
+                {!acertou && (
+                  <p>Para revisar: releia o comando marcado em amarelo, volte ao trecho do texto que ele cita e veja por que a alternativa {marcada} não responde exatamente ao que foi pedido.</p>
+                )}
+                <div className="acoes">
+                  <a href={buscaYoutube(`ENEM ${q.year} questão ${q.index} resolução`, '')} target="_blank" rel="noreferrer">Ver resolução em vídeo</a>
+                  {tps.map((t) => <Link key={t.id} to={`/estudar/${t.id}`}>Revisar {t.nome}</Link>)}
+                </div>
+              </div>
+            )}
           </article>
         )
       })}
+      {tpAtual && lista && lista.length > 0 && respondidas.length === lista.length && (
+        <p className="vazio">Quer reforçar a teoria? <Link to={`/estudar/${tpAtual.id}`}>Abrir a aula de {tpAtual.nome}</Link>.</p>
+      )}
     </section>
   )
 }
