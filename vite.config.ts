@@ -30,6 +30,7 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globIgnores: ['inep/**', 'data/**'],
         navigateFallbackDenylist: [/privacidade\.html$/],
         runtimeCaching: [
           {
