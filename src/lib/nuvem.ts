@@ -52,6 +52,12 @@ export async function entrar(email: string, senha: string) {
   await ok(nuvem.auth.signIn.email({ email, password: senha }))
 }
 
+/** Abre o login do Google e volta para o app já com a sessão. */
+export async function entrarComGoogle() {
+  const volta = window.location.origin + import.meta.env.BASE_URL
+  await ok(nuvem.auth.signIn.social({ provider: 'google', callbackURL: volta }))
+}
+
 export async function criarConta(nome: string, email: string, senha: string) {
   await ok(nuvem.auth.signUp.email({ name: nome || email.split('@')[0], email, password: senha }))
 }

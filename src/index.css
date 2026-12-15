@@ -363,3 +363,8 @@ button.link { border: none; background: none; color: var(--acao); font-weight: 6
 .conta-linha small { color: var(--suave); }
 .avatar.pequeno { width: 40px; height: 40px; font-size: 1rem; }
 .formulario > .botao-secundario { justify-self: start; }
+.botao-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px;
+  border: 1px solid var(--linha); background: var(--superficie); color: var(--texto); border-radius: 12px; font-weight: 600; }
+.botao-google:hover { border-color: var(--texto); }
+.ou { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--suave); font-size: .85rem; }
+.ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
