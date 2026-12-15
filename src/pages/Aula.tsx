@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { CICLOS, TODOS_TOPICOS, areaDe, cicloDoTopico } from '../data/matriz'
-import { CANAIS, buscaYoutube, videosIndexados, type VideoIndexado } from '../data/videos'
+import { canaisDaMateria, buscaYoutube, videosIndexados, type VideoIndexado } from '../data/videos'
 import { alternarAula, idDoYoutube, setEstado, useEstado } from '../lib/storage'
 import { aulasDo, chaveAula } from '../data/subtopicos'
 import { avisar } from '../lib/aviso'
@@ -144,7 +144,7 @@ export default function Aula() {
             <div>
               <h2>Outras fontes gratuitas</h2>
               <ul className="fontes">
-                {(CANAIS[tp.materia.id] ?? []).map((c) => (
+                {canaisDaMateria(tp.materia.id).map((c) => (
                   <li key={c.handle}><a href={buscaYoutube(`${c.nome} ${aula.nome}`, '')} target="_blank" rel="noreferrer">Aulas de {c.nome}</a></li>
                 ))}
                 <li><a href={`https://www.google.com/search?q=${encodeURIComponent(`${tp.nome} resumo ENEM filetype:pdf`)}`} target="_blank" rel="noreferrer">Resumos em PDF</a></li>

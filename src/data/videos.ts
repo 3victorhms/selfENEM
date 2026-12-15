@@ -9,19 +9,26 @@ export interface Canal {
   handle: string // @handle do YouTube
 }
 
+// Canais indicados pelo Victor: o robô procura primeiro no(s) canal(is) da matéria,
+// depois no canal geral (Pedro Assaad) e só então no YouTube inteiro.
+export const CANAL_GERAL: Canal = { nome: 'Pedro Assaad', handle: '@PedroAssaad' }
+
 export const CANAIS: Record<string, Canal[]> = {
   portugues: [{ nome: 'Professor Noslen', handle: '@ProfessorNoslen' }],
   literatura: [{ nome: 'Professor Noslen', handle: '@ProfessorNoslen' }],
   historia: [{ nome: 'Débora Aladim', handle: '@deboraaladim' }],
-  geografia: [{ nome: 'Geobrasil', handle: '@geobrasil' }],
-  'filo-socio': [{ nome: 'Brasil Escola', handle: '@BrasilEscolaOficial' }],
-  biologia: [{ nome: 'Biologia Total', handle: '@BiologiaTotal' }],
-  quimica: [{ nome: 'Química com Prof. Paulo Valim', handle: '@QuimicaComPauloValim' }],
-  fisica: [{ nome: 'Física Total', handle: '@FisicaTotal' }],
+  geografia: [{ nome: 'Ricardo Marcílio', handle: '@profricardomarcilio' }],
+  'filo-socio': [{ nome: 'Parabólica', handle: '@Parabólica' }],
+  biologia: [{ nome: 'Samuel Cunha', handle: '@professorsamuelcunha' }, { nome: 'Discutindo Biologia', handle: '@DiscutindoBiologia' }],
+  quimica: [{ nome: 'Café com Química (Prof. Michel)', handle: 'UCs9MDpWjJ3HH34ivmbXvz_Q' }],
+  fisica: [{ nome: 'Professor Boaro', handle: '@professorboaro' }],
   matematica: [{ nome: 'Professor Ferretto', handle: '@professorferretto' }],
-  'artes-ef': [{ nome: 'Brasil Escola', handle: '@BrasilEscolaOficial' }],
-  'lingua-estrangeira': [{ nome: 'Brasil Escola', handle: '@BrasilEscolaOficial' }],
+  'artes-ef': [],
+  'lingua-estrangeira': [],
 }
+
+/** Canais preferidos de uma matéria, na ordem de busca. */
+export const canaisDaMateria = (materia: string): Canal[] => [...(CANAIS[materia] ?? []), CANAL_GERAL]
 
 export interface VideoIndexado {
   id: string
