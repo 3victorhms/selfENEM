@@ -4,6 +4,7 @@ import { CICLOS, TODOS_TOPICOS, areaDe, cicloDoTopico } from '../data/matriz'
 import { CANAIS, buscaYoutube, videosIndexados, type VideoIndexado } from '../data/videos'
 import { idDoYoutube, setEstado, useEstado, dominioPorTopico } from '../lib/storage'
 import { avisar } from '../lib/aviso'
+import Icone from '../components/Icone'
 
 export default function Topico() {
   const { topico: id } = useParams()
@@ -49,13 +50,13 @@ export default function Topico() {
     <section className={`estudo ${foco ? 'foco' : ''}`} style={{ '--cor': area.cor } as React.CSSProperties}>
       <header className="estudo-topo">
         <div>
-          <Link to="/estudar" className="voltar">Estudar</Link>
+          <nav className="trilha"><Link to="/estudar">Estudar</Link> <Icone nome="seta" tamanho={14} /> <Link to={`/estudar?materia=${tp.materia.id}`}>{tp.materia.nome}</Link></nav>
           <h1>{tp.nome}</h1>
           <p className="estudo-meta">{tp.materia.nome}. Ciclo {ciclo.nome}.{dom ? ` Seu acerto: ${Math.round((100 * dom.acertos) / dom.total)}% em ${dom.total} questões.` : ''}</p>
         </div>
         {videoAtual && (
-          <button className="botao-layout" onClick={alternarFoco} aria-pressed={foco}>
-            {foco ? 'Mostrar materiais' : 'Modo foco'}
+          <button className="botao-secundario" onClick={alternarFoco} aria-pressed={foco}>
+            <Icone nome="foco" tamanho={18} /> {foco ? 'Mostrar materiais' : 'Modo foco'}
           </button>
         )}
       </header>
@@ -73,6 +74,7 @@ export default function Topico() {
             </div>
           ) : (
             <div className="video-vazio">
+              <Icone nome="play" tamanho={34} />
               <p>Escolha uma aula para assistir aqui, sem sair do app.</p>
               <ol>
                 <li><a href={buscaYoutube(tp.nome, tp.materia.nome)} target="_blank" rel="noreferrer">Procure a aula no YouTube</a></li>
@@ -93,8 +95,8 @@ export default function Topico() {
         </div>
 
         {!foco && (
-          <aside className="materiais">
-            <Link to={`/questoes?topico=${tp.id}`} className="botao-primario">Resolver questões deste tópico</Link>
+          <aside className="materiais cartao">
+            <Link to={`/questoes?topico=${tp.id}`} className="botao-primario"><Icone nome="questoes" tamanho={18} /> Resolver questões deste tópico</Link>
 
             {indexados.length > 0 && (
               <div>

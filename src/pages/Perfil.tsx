@@ -48,7 +48,7 @@ export default function Perfil() {
   return (
     <section>
       <h1>{perfil ? 'Seu perfil' : 'Vamos montar sua rotina'}</h1>
-      <div className="formulario">
+      <div className="cartao formulario">
         <label>Seu nome
           <input value={p.nome} onChange={(e) => setP({ ...p, nome: e.target.value })} placeholder="Como quer ser chamado" />
         </label>
@@ -98,7 +98,7 @@ export default function Perfil() {
           {perfil ? 'Salvar' : 'Criar minha rotina'}
         </button>
       </div>
-      <div className="formulario">
+      <div className="cartao formulario">
         <h2>Seu progresso</h2>
         <p className="dica">Fica salvo só neste aparelho. Para trocar de celular, baixe o backup e restaure no outro.</p>
         <button onClick={baixarBackup}>Baixar backup</button>

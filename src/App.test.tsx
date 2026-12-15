@@ -17,10 +17,10 @@ describe('App', () => {
       if (!box.checked) fireEvent.click(box)
     }
     fireEvent.click(screen.getByText('Criar minha rotina'))
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/^Ana, faltam \d+ semanas$/)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Olá, Ana')
     expect(screen.getByRole('heading', { name: 'Metas de hoje' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Constância' })).toBeTruthy()
-    const sessoes = document.querySelectorAll('.sessao')
+    const sessoes = document.querySelectorAll('.tarefa')
     expect(sessoes.length).toBeGreaterThan(0)
     // marcar uma sessão risca a meta e mostra o aviso
     fireEvent.click(sessoes[0].querySelector('button.marcar')!)
@@ -46,5 +46,23 @@ describe('App', () => {
     expect(document.querySelector('iframe')!.getAttribute('src')).toContain('/embed/dQw4w9WgXcQ')
     fireEvent.click(screen.getByText('Modo foco'))
     expect(document.querySelector('.materiais')).toBeNull()
+  })
+})
+
+describe('PDF da lista', () => {
+  afterEach(cleanup)
+  it('lista impressa traz as questões e o gabarito', async () => {
+    const { default: ListaImpressa } = await import('./pages/ListaImpressa')
+    const q = (index: number, c: string) => ({
+      title: '', index, discipline: 'matematica' as const, language: null, year: 2022, context: 'Texto', files: [],
+      correctAlternative: c, alternativesIntroduction: 'Qual o valor?',
+      alternatives: ['A', 'B', 'C', 'D', 'E'].map((l) => ({ letter: l, text: `opção ${l}`, file: null, isCorrect: l === c })),
+    })
+    const { container, rerender } = render(<ListaImpressa lista={[q(10, 'B'), q(20, 'E')]} comGabarito filtro="Matemática" />)
+    expect(container.querySelectorAll('.imp-questao').length).toBe(2)
+    expect(container.querySelector('.imp-gabarito')!.textContent).toContain('ENEM 2022, nº 20')
+    expect([...container.querySelectorAll('.imp-gabarito td b')].map((b) => b.textContent)).toEqual(['B', 'E'])
+    rerender(<ListaImpressa lista={[q(10, 'B')]} comGabarito={false} filtro="Matemática" />)
+    expect(container.querySelector('.imp-gabarito')).toBeNull()
   })
 })

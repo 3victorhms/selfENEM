@@ -1,4 +1,5 @@
 import { isoDia, inicioDaSemana } from '../lib/rotina'
+import Icone from '../components/Icone'
 
 const COLUNAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
 const SEMANAS = 12
@@ -26,9 +27,9 @@ export default function Constancia({ minutos, questoes }: { minutos: Record<stri
   const totalMin = ultimos28.reduce((s, d) => s + carga(d), 0)
 
   return (
-    <figure className="constancia">
+    <figure className="cartao constancia">
       <figcaption>
-        <h2>Constância</h2>
+        <h2><Icone nome="calendario" /> Constância</h2>
         <p><b>{diasAtivos}</b> de {ultimos28.length} dias com estudo nas últimas 4 semanas{diasAtivos ? `, média de ${Math.round(totalMin / diasAtivos)} min por dia estudado` : ''}.</p>
       </figcaption>
       <div className="gabarito" role="img" aria-label={`Estudo por dia nas últimas ${SEMANAS} semanas`}>

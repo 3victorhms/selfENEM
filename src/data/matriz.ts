@@ -30,7 +30,7 @@ export const AREAS: Area[] = [
   {
     id: 'linguagens',
     nome: 'Linguagens, Códigos e suas Tecnologias',
-    cor: '#c2410c',
+    cor: 'var(--a-linguagens)',
     competencias: [
       'Aplicar tecnologias da comunicação e da informação',
       'Conhecer e usar línguas estrangeiras modernas',
@@ -46,7 +46,7 @@ export const AREAS: Area[] = [
   {
     id: 'ciencias-humanas',
     nome: 'Ciências Humanas e suas Tecnologias',
-    cor: '#7c3aed',
+    cor: 'var(--a-humanas)',
     competencias: [
       'Compreender elementos culturais que constituem as identidades',
       'Compreender transformações dos espaços geográficos',
@@ -59,7 +59,7 @@ export const AREAS: Area[] = [
   {
     id: 'ciencias-natureza',
     nome: 'Ciências da Natureza e suas Tecnologias',
-    cor: '#059669',
+    cor: 'var(--a-natureza)',
     competencias: [
       'Compreender as ciências naturais e as tecnologias a elas associadas',
       'Identificar a presença e aplicar as tecnologias associadas às ciências naturais',
@@ -74,7 +74,7 @@ export const AREAS: Area[] = [
   {
     id: 'matematica',
     nome: 'Matemática e suas Tecnologias',
-    cor: '#2563eb',
+    cor: 'var(--a-matematica)',
     competencias: [
       'Construir significados para os números naturais, inteiros, racionais e reais',
       'Utilizar o conhecimento geométrico para ler e representar a realidade',
@@ -216,9 +216,9 @@ export interface Ciclo {
 }
 
 export const CICLOS: Ciclo[] = [
-  { id: 'nivelamento', nome: 'Nivelamento', objetivo: 'Recuperar a base que todas as outras matérias usam: leitura, contas, gráficos e conceitos de partida.', cor: '#38bdf8' },
-  { id: 'construcao', nome: 'Construção', objetivo: 'Aprender a teoria dos temas que mais caem, sempre com videoaula seguida de exercícios.', cor: '#a78bfa' },
-  { id: 'ataque', nome: 'Ataque', objetivo: 'Treinar no formato da prova: muitas questões, simulados cronometrados e revisão dos erros.', cor: '#f472b6' },
+  { id: 'nivelamento', nome: 'Nivelamento', objetivo: 'Recuperar a base que todas as outras matérias usam: leitura, contas, gráficos e conceitos de partida.', cor: 'var(--c-nivelamento)' },
+  { id: 'construcao', nome: 'Construção', objetivo: 'Aprender a teoria dos temas que mais caem, sempre com videoaula seguida de exercícios.', cor: 'var(--c-construcao)' },
+  { id: 'ataque', nome: 'Ataque', objetivo: 'Treinar no formato da prova: muitas questões, simulados cronometrados e revisão dos erros.', cor: 'var(--c-ataque)' },
 ]
 
 /** Tópicos de base, estudados primeiro no Nivelamento. */

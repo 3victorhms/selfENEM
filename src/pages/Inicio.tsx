@@ -4,61 +4,78 @@ import { useEstado, dominioPorTopico, questoesPorDia } from '../lib/storage'
 import { cicloAtual, gerarSemana, indiceSemana, inicioDaSemana, isoDia, semanasAteProva } from '../lib/rotina'
 import SessaoCard from './SessaoCard'
 import Constancia from './Constancia'
+import Icone, { Selo } from '../components/Icone'
 
 export default function Inicio() {
   const { perfil, respostas, sessoesFeitas, minutosPorDia } = useEstado()
   if (!perfil) return null
   const hoje = new Date()
+  const hojeIso = isoDia(hoje)
   const dom = dominioPorTopico(respostas)
-  const semana = gerarSemana(perfil, inicioDaSemana(hoje), dom, indiceSemana(hoje))
-  const deHoje = semana.filter((s) => s.data === isoDia(hoje))
+  const ini = inicioDaSemana(hoje)
+  const semana = gerarSemana(perfil, ini, dom, indiceSemana(hoje))
+  const deHoje = semana.filter((s) => s.data === hojeIso)
   const feitasHoje = deHoje.filter((s) => sessoesFeitas.includes(s.id)).length
   const ciclo = CICLOS.find((c) => c.id === cicloAtual(perfil, hoje))!
-  const semanas = semanasAteProva(perfil, hoje)
+  const porDia = questoesPorDia(respostas)
+  const diasEstudados = new Set([...Object.keys(minutosPorDia).filter((d) => minutosPorDia[d] > 0), ...Object.keys(porDia)]).size
+  const iniIso = isoDia(ini)
+  const daSemana = (d: string) => d >= iniIso && d <= hojeIso
+  const aulasSemana = semana.filter((s) => (s.tipo === 'teoria' || s.tipo === 'revisao') && sessoesFeitas.includes(s.id)).length
+  const aulasMeta = semana.filter((s) => s.tipo === 'teoria' || s.tipo === 'revisao').length
+  const questoesSemana = Object.entries(porDia).filter(([d]) => daSemana(d)).reduce((s, [, n]) => s + n, 0)
+  const minutosSemana = Object.entries(minutosPorDia).filter(([d]) => daSemana(d)).reduce((s, [, n]) => s + n, 0)
+  const dataProva = new Date(perfil.dataProva + 'T12:00:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <section className="painel">
-      <header className="painel-topo">
-        <h1>{perfil.nome ? `${perfil.nome}, faltam ${semanas} semanas` : `Faltam ${semanas} semanas`}</h1>
-        <Link to="/estudar?ver=ciclos" className="ciclo-chip" style={{ '--cor': ciclo.cor } as React.CSSProperties}>
-          Ciclo atual: {ciclo.nome}
-        </Link>
-      </header>
+      <div className="resumo cartao">
+        <div className="saudacao">
+          <span className="avatar" aria-hidden="true">{(perfil.nome || 'V')[0].toUpperCase()}</span>
+          <div>
+            <h1>Olá{perfil.nome ? `, ${perfil.nome}` : ''}</h1>
+            <p>Prova em {dataProva}</p>
+          </div>
+        </div>
+        <div className="numeros">
+          <div className="numero"><Selo nome="calendario" cor="var(--acao)" /><span><b>{semanasAteProva(perfil, hoje)}</b> semanas até a prova</span></div>
+          <div className="numero"><Selo nome="check" cor="var(--a-natureza)" /><span><b>{diasEstudados}</b> dias estudados</span></div>
+          <Link to="/estudar?ver=ciclos" className="numero"><Selo nome="ciclo" cor={ciclo.cor} /><span>Ciclo<b className="linha">{ciclo.nome}</b></span></Link>
+        </div>
+      </div>
 
       <div className="painel-grade">
-        <div className="metas">
-          <div className="metas-topo">
-            <h2>Metas de hoje</h2>
+        <div className="cartao">
+          <div className="cartao-topo">
+            <h2><Icone nome="rotina" /> Metas de hoje</h2>
             {deHoje.length > 0 && <span className="contagem">{feitasHoje} de {deHoje.length}</span>}
           </div>
-          {deHoje.length > 0 && (
-            <div className="barra" aria-hidden="true"><span style={{ width: `${(100 * feitasHoje) / deHoje.length}%` }} /></div>
-          )}
+          {deHoje.length > 0 && <div className="barra" aria-hidden="true"><span style={{ width: `${(100 * feitasHoje) / deHoje.length}%` }} /></div>}
           {deHoje.length === 0 ? (
-            <p className="vazio">Hoje não tem sessão na sua rotina. Se quiser adiantar, abra a <Link to="/rotina">rotina da semana</Link> ou <Link to="/questoes">resolva algumas questões</Link>.</p>
-          ) : (
-            deHoje.map((s) => <SessaoCard key={s.id} s={s} doDia={deHoje} />)
-          )}
+            <p className="vazio">Hoje não tem tarefa na sua rotina. Para adiantar, veja a <Link to="/rotina">rotina da semana</Link> ou <Link to="/questoes">resolva questões</Link>.</p>
+          ) : deHoje.map((s) => <SessaoCard key={s.id} s={s} doDia={deHoje} />)}
+          <Link to="/rotina" className="link-rodape">Ver a semana inteira <Icone nome="seta" tamanho={16} /></Link>
         </div>
 
-        <Constancia minutos={minutosPorDia} questoes={questoesPorDia(respostas)} />
+        <Constancia minutos={minutosPorDia} questoes={porDia} />
 
-        <div className="areas">
-          <h2>Desempenho por área</h2>
+        <div className="cartao">
+          <h2><Icone nome="alvo" /> Esta semana</h2>
+          <ul className="metas-semana">
+            <li><Selo nome="play" cor="var(--a-matematica)" tamanho="p" /><span>Aulas concluídas</span><b>{aulasSemana}<small> / {aulasMeta}</small></b></li>
+            <li><Selo nome="questoes" cor="var(--a-humanas)" tamanho="p" /><span>Questões respondidas</span><b>{questoesSemana}</b></li>
+            <li><Selo nome="relogio" cor="var(--a-linguagens)" tamanho="p" /><span>Tempo de estudo</span><b>{Math.floor(minutosSemana / 60)}h{String(minutosSemana % 60).padStart(2, '0')}</b></li>
+          </ul>
+          <h3>Acerto por área</h3>
           {AREAS.map((a) => {
-            const tps = TODOS_TOPICOS.filter((t) => t.materia.area === a.id)
-            const comDados = tps.filter((t) => dom[t.id])
-            const acertos = comDados.reduce((s, t) => s + dom[t.id].acertos, 0)
-            const total = comDados.reduce((s, t) => s + dom[t.id].total, 0)
+            const tps = TODOS_TOPICOS.filter((t) => t.materia.area === a.id && dom[t.id])
+            const acertos = tps.reduce((s, t) => s + dom[t.id].acertos, 0)
+            const total = tps.reduce((s, t) => s + dom[t.id].total, 0)
             const pct = total ? Math.round((100 * acertos) / total) : 0
             return (
               <div key={a.id} className="area-linha" style={{ '--cor': a.cor } as React.CSSProperties}>
-                <div className="area-nome">
-                  <span>{a.nome.split(',')[0].replace(' e suas Tecnologias', '')}</span>
-                  <span className="area-num">{total ? `${pct}% de acerto em ${total}` : 'sem questões ainda'}</span>
-                </div>
-                <div className="barra"><span style={{ width: `${pct}%` }} /></div>
-                <small>{comDados.length} de {tps.length} tópicos praticados</small>
+                <div className="area-nome"><span>{a.nome.split(',')[0].replace(' e suas Tecnologias', '')}</span><span className="area-num">{total ? `${pct}%` : '–'}</span></div>
+                <div className="barra fina"><span style={{ width: `${pct}%` }} /></div>
               </div>
             )
           })}

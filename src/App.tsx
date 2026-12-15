@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { setEstado, useEstado, type Tema } from './lib/storage'
 import { useAviso } from './lib/aviso'
+import Icone from './components/Icone'
 import Inicio from './pages/Inicio'
 import Rotina from './pages/Rotina'
 import Estudar from './pages/Estudar'
@@ -10,16 +11,28 @@ import Exercicios from './pages/Exercicios'
 import Perfil from './pages/Perfil'
 
 const PROXIMO: Record<Tema, Tema> = { sistema: 'escuro', escuro: 'claro', claro: 'sistema' }
-const NOME_TEMA: Record<Tema, string> = { sistema: 'Tema do aparelho', escuro: 'Modo escuro', claro: 'Modo claro' }
+const TEMA: Record<Tema, { nome: string; icone: string }> = {
+  sistema: { nome: 'Tema do aparelho', icone: 'auto' },
+  escuro: { nome: 'Modo escuro', icone: 'lua' },
+  claro: { nome: 'Modo claro', icone: 'sol' },
+}
+const ABAS = [
+  { to: '/', nome: 'Início', icone: 'inicio' },
+  { to: '/rotina', nome: 'Rotina', icone: 'rotina' },
+  { to: '/estudar', nome: 'Estudar', icone: 'estudar' },
+  { to: '/questoes', nome: 'Questões', icone: 'questoes' },
+  { to: '/perfil', nome: 'Perfil', icone: 'perfil' },
+]
 
 function Abas() {
   return (
     <>
-      <NavLink to="/" end>Hoje</NavLink>
-      <NavLink to="/rotina">Rotina</NavLink>
-      <NavLink to="/estudar">Estudar</NavLink>
-      <NavLink to="/questoes">Questões</NavLink>
-      <NavLink to="/perfil">Perfil</NavLink>
+      {ABAS.map((a) => (
+        <NavLink key={a.to} to={a.to} end={a.to === '/'}>
+          <Icone nome={a.icone} tamanho={20} />
+          <span>{a.nome}</span>
+        </NavLink>
+      ))}
     </>
   )
 }
@@ -40,13 +53,16 @@ export default function App() {
 
   return (
     <div className={`app ${foco ? 'modo-foco' : ''}`}>
-      <aside className="lateral">
-        <span className="marca">self<b>ENEM</b></span>
-        <nav className="menu"><Abas /></nav>
-        <button className="tema" onClick={() => setEstado((e) => ({ ...e, tema: PROXIMO[e.tema] }))}>
-          {NOME_TEMA[tema]}
-        </button>
-      </aside>
+      <header className="topo">
+        <div className="topo-dentro">
+          <span className="marca"><span className="marca-sinal" aria-hidden="true" />selfENEM</span>
+          <nav className="menu" aria-label="Principal"><Abas /></nav>
+          <button className="botao-icone" onClick={() => setEstado((e) => ({ ...e, tema: PROXIMO[e.tema] }))}
+            title={`${TEMA[tema].nome}. Clique para trocar.`} aria-label={`${TEMA[tema].nome}. Trocar tema`}>
+            <Icone nome={TEMA[tema].icone} />
+          </button>
+        </div>
+      </header>
       <main id="conteudo">
         <Routes>
           <Route path="/" element={exigePerfil(<Inicio />)} />
@@ -59,9 +75,11 @@ export default function App() {
           <Route path="/perfil" element={<Perfil />} />
         </Routes>
       </main>
-      <nav className="abas"><Abas /></nav>
+      <nav className="abas" aria-label="Principal"><Abas /></nav>
       {aviso && (
-        <div key={aviso.id} className={`aviso ${aviso.destaque ? 'destaque' : ''}`} role="status">{aviso.texto}</div>
+        <div key={aviso.id} className={`aviso ${aviso.destaque ? 'destaque' : ''}`} role="status">
+          <Icone nome="check" tamanho={18} /> {aviso.texto}
+        </div>
       )}
     </div>
   )

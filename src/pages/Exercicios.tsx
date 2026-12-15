@@ -6,6 +6,8 @@ import { buscaYoutube } from '../data/videos'
 import { chaveQuestao, listarProvas, montarLista, topicosDaQuestao, type Questao } from '../lib/questoes'
 import { setEstado, useEstado } from '../lib/storage'
 import { avisar } from '../lib/aviso'
+import Icone from '../components/Icone'
+import ListaImpressa from './ListaImpressa'
 
 // Palavras do comando da questão que mudam a resposta: destacadas como marca-texto.
 const COMANDO = /\b(n[ãa]o|exceto|incorret[ao]s?|corret[ao]s?|falsa|verdadeir[ao]|principal|mais adequad[ao]|infere-se|conclui-se|evidencia|critica|aproximadamente|m[íi]nim[ao]|m[áa]xim[ao]|maior|menor)\b/gi
@@ -40,6 +42,14 @@ export default function Exercicios() {
   const [marcadas, setMarcadas] = useState<Record<string, string>>({})
   const [carregando, setCarregando] = useState(false)
   const [erro, setErro] = useState('')
+  const [comGabarito, setComGabarito] = useState(true)
+
+  async function gerarPdf() {
+    // espera as imagens da versão de impressão carregarem antes de abrir "Salvar como PDF"
+    const imgs = [...document.querySelectorAll<HTMLImageElement>('.impressao img')]
+    await Promise.all(imgs.map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok }))))
+    window.print()
+  }
 
   useEffect(() => {
     listarProvas()
@@ -87,13 +97,18 @@ export default function Exercicios() {
     }
   }
 
+  const descricaoFiltro = [
+    tpAtual ? tpAtual.nome : area ? AREAS.find((a) => a.id === area)!.nome : 'Todas as áreas',
+    `provas ${[...escolhidos].sort().join(', ')}`,
+  ].join(', ')
+
   const respondidas = lista?.filter((q) => marcadas[chaveQuestao(q)]) ?? []
   const certas = respondidas.filter((q) => marcadas[chaveQuestao(q)] === q.correctAlternative).length
 
   return (
     <section>
       <h1>Questões</h1>
-      <div className="filtros">
+      <div className="cartao filtros">
         <label>Área
           <select value={area} onChange={(e) => { setArea(e.target.value as AreaId | ''); setTopico('') }}>
             <option value="">Todas</option>
@@ -128,6 +143,17 @@ export default function Exercicios() {
       {topico && <p className="dica">As questões são ligadas aos tópicos por palavras-chave, então às vezes aparece uma de tema vizinho.</p>}
       {erro && <p className="erro">{erro}</p>}
       {lista && lista.length > 0 && (
+        <div className="cartao barra-pdf">
+          <div>
+            <b>Levar a lista para estudar fora do app</b>
+            <p>Gera um PDF com as {lista.length} questões{comGabarito ? ' e o gabarito na última página' : ''}. Na janela que abrir, escolha “Salvar como PDF”.</p>
+            <label className="chip"><input type="checkbox" checked={comGabarito} onChange={(e) => setComGabarito(e.target.checked)} /> Incluir gabarito</label>
+          </div>
+          <button className="botao-primario" onClick={gerarPdf}><Icone nome="pdf" tamanho={18} /> Gerar PDF</button>
+        </div>
+      )}
+      {lista && lista.length > 0 && <ListaImpressa lista={lista} comGabarito={comGabarito} filtro={descricaoFiltro} />}
+      {lista && lista.length > 0 && (
         <div className="placar" aria-live="polite">
           <span>{certas} certas de {respondidas.length} respondidas</span>
           <span>{lista.length - respondidas.length} faltando</span>
@@ -141,7 +167,7 @@ export default function Exercicios() {
         const tps = topicosDaQuestao(q).map((id) => TODOS_TOPICOS.find((t) => t.id === id)!).filter(Boolean)
         const cor = q.discipline ? areaDe(q.discipline).cor : 'var(--acento)'
         return (
-          <article key={chave} className="questao" style={{ '--cor': cor } as React.CSSProperties}>
+          <article key={chave} className="cartao questao" style={{ '--cor': cor } as React.CSSProperties}>
             <header className="questao-topo">
               <span>Questão {i + 1}</span>
               <span className="questao-origem">ENEM {q.year}, nº {q.index}</span>
@@ -156,7 +182,11 @@ export default function Exercicios() {
                   <li key={a.letter}>
                     <button className={estado} onClick={() => responder(q, a.letter)} disabled={!!marcada}>
                       <span className="letra">{a.letter}</span>
-                      <span>{a.text}{a.file && <img src={a.file} alt={`Alternativa ${a.letter}`} loading="lazy" />}</span>
+                      <span className="alt-texto">
+                        {a.text}{a.file && <img src={a.file} alt={`Alternativa ${a.letter}`} loading="lazy" />}
+                        {estado === 'certa' && <small className="alt-status">Correta</small>}
+                        {estado === 'errada' && <small className="alt-status">Sua resposta, incorreta</small>}
+                      </span>
                     </button>
                   </li>
                 )

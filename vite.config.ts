@@ -16,8 +16,8 @@ export default defineConfig({
         short_name: 'selfENEM',
         description: 'Estude para o ENEM de graça: rotina, questões de provas anteriores e videoaulas.',
         lang: 'pt-BR',
-        theme_color: '#0f172a',
-        background_color: '#f1f5f9',
+        theme_color: '#15171c',
+        background_color: '#f5f6f8',
         display: 'standalone',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
