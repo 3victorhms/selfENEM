@@ -47,7 +47,7 @@ export default function App() {
   // (mais à direita no menu entra pela direita; voltar entra pela esquerda; abrir um tópico "aprofunda").
   const materia = new URLSearchParams(local.search).get('materia') ?? ''
   const chave = `${local.pathname}|${materia}`
-  const profundidade = local.pathname.split('/').filter(Boolean).length + (materia ? 1 : 0)
+  const profundidade = local.pathname.split('/').filter(Boolean).length + (materia ? 0.5 : 0)
   const ordem = ABAS.findIndex((a) => a.to !== '/' && local.pathname.startsWith(a.to))
   const atual = { chave, ordem: ordem === -1 ? 0 : ordem, profundidade }
   const anterior = useRef(atual)
@@ -55,7 +55,7 @@ export default function App() {
   if (anterior.current.chave !== chave) {
     const a = anterior.current
     direcao.current =
-      a.ordem === atual.ordem ? (atual.profundidade >= a.profundidade ? 'aprofundar' : 'subir')
+      a.ordem === atual.ordem ? (atual.profundidade > a.profundidade ? 'aprofundar' : 'subir')
       : atual.ordem > a.ordem ? 'direita' : 'esquerda'
     anterior.current = atual
   }
