@@ -23,18 +23,34 @@ TIPOS = {
 GABARITO = lambda pv: pv.replace('_PV_', '_GB_')
 
 
+UA = {'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'}
+PAGINA = 'https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/{a}'
+_links = {}
+
+
+def links_do_ano(ano):
+    # a página de cada ano no site do INEP lista os PDFs de provas e gabaritos
+    if ano not in _links:
+        try:
+            req = urllib.request.Request(PAGINA.format(a=ano), headers=UA)
+            html = urllib.request.urlopen(req, timeout=60).read().decode('utf-8', 'ignore')
+            _links[ano] = set(re.findall(r'provas_e_gabaritos/([^"\'?#]+\.pdf)', html))
+        except Exception as e:
+            print(f'{ano}: não consegui abrir a página do INEP ({e})')
+            _links[ano] = set()
+        print(f'{ano}: {len(_links[ano])} PDFs na página do INEP')
+    return _links[ano]
+
+
 def existe(url):
-    try:
-        req = urllib.request.Request(url, method='HEAD', headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return r.status == 200
-    except Exception:
-        return False
+    nome = url.rsplit('/', 1)[-1]
+    ano = int(nome[:4])
+    return nome in links_do_ano(ano)
 
 
 def baixar(url, destino):
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-    with urllib.request.urlopen(req, timeout=120) as r, open(destino, 'wb') as f:
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=180) as r, open(destino, 'wb') as f:
         shutil.copyfileobj(r, f)
 
 
@@ -128,8 +144,12 @@ def importar(ano, tipo):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             pv, gb = tmp / 'prova.pdf', tmp / 'gabarito.pdf'
-            baixar(BASE + nome, pv)
-            baixar(BASE + GABARITO(nome), gb)
+            try:
+                baixar(BASE + nome, pv)
+                baixar(BASE + GABARITO(nome), gb)
+            except Exception as e:
+                print(f'{id_prova} dia {dia}: falha ao baixar {nome} ({e})')
+                continue
             r = subprocess.run([sys.executable, '-m', 'enem', '-f', str(pv), '-g', str(gb), '-o', str(tmp / 'out')],
                                capture_output=True, text=True)
             saidas = list((tmp / 'out').rglob('output.json'))
