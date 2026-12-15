@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { atualizarConta } from '../lib/conta'
+import { aposEntrar } from '../lib/conta'
 import { criarConta, entrar, entrarComGoogle, entrarComCodigo, enviarCodigo, mensagemErro } from '../lib/nuvem'
 
 type Modo = 'entrar' | 'criar' | 'codigo'
@@ -36,13 +36,13 @@ export default function Entrar() {
 
   async function enviarFormulario(ev: React.FormEvent) {
     ev.preventDefault()
-    if (modo === 'entrar') return executar(async () => { await entrar(email, senha); await atualizarConta() })
+    if (modo === 'entrar') return executar(async () => { await entrar(email, senha); await aposEntrar() })
     if (modo === 'criar') {
       if (senha.length < 8) return setErro('A senha precisa ter pelo menos 8 caracteres.')
-      return executar(async () => { await criarConta(nome, email, senha); await atualizarConta() })
+      return executar(async () => { await criarConta(nome, email, senha); await aposEntrar() })
     }
     if (!codigoEnviado) return executar(async () => { await enviarCodigo(email); setCodigoEnviado(true) })
-    return executar(async () => { await entrarComCodigo(email, codigo); await atualizarConta() })
+    return executar(async () => { await entrarComCodigo(email, codigo); await aposEntrar() })
   }
 
   function trocar(m: Modo) { setModo(m); setErro(''); setCodigoEnviado(false); setCodigo('') }

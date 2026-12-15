@@ -54,7 +54,7 @@ export async function entrar(email: string, senha: string) {
 
 /** Abre o login do Google e volta para o app já com a sessão. */
 export async function entrarComGoogle() {
-  const volta = window.location.origin + import.meta.env.BASE_URL
+  const volta = window.location.origin + import.meta.env.BASE_URL + '#/'
   await ok(nuvem.auth.signIn.social({ provider: 'google', callbackURL: volta }))
 }
 

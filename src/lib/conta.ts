@@ -18,8 +18,16 @@ export function useStatusSync(): StatusSync {
 /** Confere a sessão salva (ao abrir o app ou depois de entrar) e liga a sincronização. */
 export async function atualizarConta() {
   const usuario = await usuarioAtual()
-  mudar({ carregando: false, usuario })
+  // baixa o progresso da conta ANTES de abrir o app, senão quem já tem perfil
+  // cairia na tela de Perfil por um instante
   if (usuario) await iniciarSync(usuario).catch(() => {})
+  mudar({ carregando: false, usuario })
+}
+
+/** Depois de entrar: busca a conta e abre a tela inicial. */
+export async function aposEntrar() {
+  window.location.hash = '#/'
+  await atualizarConta()
 }
 
 export async function sairDaConta() {
