@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 6 * * 1' # toda segunda: atualiza questões e vídeos
+    - cron: '0 6 * * *' # todo dia: atualiza questões e completa o índice de vídeos
   workflow_dispatch:
 
 permissions:
@@ -32,9 +32,10 @@ jobs:
       - name: Baixar questões das provas anteriores (enem.dev)
         run: node scripts/baixar-questoes.mjs
         continue-on-error: true # se falhar, o app busca direto na API
-      - name: Indexar videoaulas (só se houver chave da YouTube API)
-        if: ${{ env.YOUTUBE_API_KEY != '' }}
+      - name: Indexar videoaulas (sem chave da YouTube API, só mantém o índice publicado)
         run: node scripts/indexar-videos.mjs
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         continue-on-error: true
       - run: npm run build
         env:

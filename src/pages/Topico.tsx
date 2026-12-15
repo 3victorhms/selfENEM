@@ -1,138 +1,89 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import { videosIndexados, type VideoIndexado } from '../data/videos'
 import { CICLOS, TODOS_TOPICOS, areaDe, cicloDoTopico } from '../data/matriz'
-import { CANAIS, buscaYoutube, videosIndexados, type VideoIndexado } from '../data/videos'
-import { idDoYoutube, setEstado, useEstado, dominioPorTopico } from '../lib/storage'
+import { aulasDo, chaveAula } from '../data/subtopicos'
+import { alternarAula, dominioPorTopico, useEstado } from '../lib/storage'
 import { avisar } from '../lib/aviso'
-import Icone from '../components/Icone'
+import Icone, { Selo } from '../components/Icone'
+import { Peso } from './Estudar'
 
+// Página de um tópico: as videoaulas em ordem e, no fim, a lista de exercícios.
 export default function Topico() {
   const { topico: id } = useParams()
-  const [params, setParams] = useSearchParams()
-  const foco = params.get('foco') === '1'
   const tp = TODOS_TOPICOS.find((t) => t.id === id)
-  const { anotacoes, videosEscolhidos, respostas } = useEstado()
-  const [indexados, setIndexados] = useState<VideoIndexado[]>([])
-  const [link, setLink] = useState('')
-  const [erroLink, setErroLink] = useState('')
-
-  useEffect(() => {
-    if (id) videosIndexados().then((v) => setIndexados(v[id] ?? []))
-  }, [id])
-
+  const { aulasConcluidas, videosEscolhidos, respostas, anotacoes } = useEstado()
+  const [indice, setIndice] = useState<Record<string, VideoIndexado[]>>({})
+  useEffect(() => { videosIndexados().then(setIndice) }, [])
   if (!tp || !id) return <p className="vazio">Tópico não encontrado. Volte para <Link to="/estudar">Estudar</Link>.</p>
 
   const area = areaDe(tp.materia.area)
   const ciclo = CICLOS.find((c) => c.id === cicloDoTopico(tp.id, tp.peso))!
-  const escolhido = videosEscolhidos[id]
-  const videoAtual = params.get('v') ?? escolhido ?? indexados[0]?.id
-  const setVideoAtual = (v: string) => setParams({ ...Object.fromEntries(params), v })
+  const aulas = aulasDo(tp.id, tp.nome)
+  const feitas = aulas.filter((a) => aulasConcluidas.includes(chaveAula(id, a.id))).length
+  const proxima = aulas.find((a) => !aulasConcluidas.includes(chaveAula(id, a.id)))
   const dom = dominioPorTopico(respostas)[id]
 
-  function usarLink() {
-    const vid = idDoYoutube(link)
-    if (!vid) return setErroLink('Esse link não parece ser de um vídeo do YouTube. Copie o endereço do vídeo e cole aqui.')
-    setErroLink('')
-    setLink('')
-    setEstado((e) => ({ ...e, videosEscolhidos: { ...e.videosEscolhidos, [id!]: vid } }))
-    setParams({})
-    avisar('Aula salva neste tópico')
-  }
-
-  function alternarFoco() {
-    const p = Object.fromEntries(params)
-    if (foco) delete p.foco
-    else p.foco = '1'
-    setParams(p)
-  }
-
   return (
-    <section className={`estudo ${foco ? 'foco' : ''}`} style={{ '--cor': area.cor } as React.CSSProperties}>
-      <header className="estudo-topo">
+    <section className="topico" style={{ '--cor': area.cor } as React.CSSProperties}>
+      <nav className="trilha"><Link to="/estudar">Estudar</Link> <Icone nome="seta" tamanho={14} /> <Link to={`/estudar?materia=${tp.materia.id}`}>{tp.materia.nome}</Link></nav>
+      <header className="topico-topo">
         <div>
-          <nav className="trilha"><Link to="/estudar">Estudar</Link> <Icone nome="seta" tamanho={14} /> <Link to={`/estudar?materia=${tp.materia.id}`}>{tp.materia.nome}</Link></nav>
           <h1>{tp.nome}</h1>
-          <p className="estudo-meta">{tp.materia.nome}. Ciclo {ciclo.nome}.{dom ? ` Seu acerto: ${Math.round((100 * dom.acertos) / dom.total)}% em ${dom.total} questões.` : ''}</p>
+          <p className="estudo-meta">{aulas.length} {aulas.length === 1 ? 'aula' : 'aulas'} e uma lista de exercícios. Ciclo {ciclo.nome}.</p>
         </div>
-        {videoAtual && (
-          <button className="botao-secundario" onClick={alternarFoco} aria-pressed={foco}>
-            <Icone nome="foco" tamanho={18} /> {foco ? 'Mostrar materiais' : 'Modo foco'}
-          </button>
-        )}
+        <div className="topico-progresso">
+          <span><b>{feitas}</b> de {aulas.length} aulas concluídas</span>
+          <div className="barra"><span style={{ width: `${(100 * feitas) / aulas.length}%` }} /></div>
+          {proxima
+            ? <Link className="botao-primario" to={`/estudar/${id}/${proxima.id}`}><Icone nome="play" tamanho={16} /> {feitas ? 'Continuar' : 'Começar'}: {proxima.nome}</Link>
+            : <Link className="botao-primario" to={`/questoes?topico=${id}`}><Icone nome="questoes" tamanho={16} /> Fazer os exercícios</Link>}
+        </div>
       </header>
 
-      <div className="estudo-grade">
-        <div className="player">
-          {videoAtual ? (
-            <div className="video-moldura">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${videoAtual}?rel=0&modestbranding=1`}
-                title={`Videoaula: ${tp.nome}`}
-                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
-              />
-            </div>
-          ) : (
-            <div className="video-vazio">
-              <Icone nome="play" tamanho={34} />
-              <p>Escolha uma aula para assistir aqui, sem sair do app.</p>
-              <ol>
-                <li><a href={buscaYoutube(tp.nome, tp.materia.nome)} target="_blank" rel="noreferrer">Procure a aula no YouTube</a></li>
-                <li>Copie o link do vídeo e cole abaixo.</li>
-              </ol>
-            </div>
-          )}
-          {!foco && (
-            <div className="colar-link">
-              <label htmlFor="link-aula">{videoAtual ? 'Trocar a aula deste tópico' : 'Link da aula'}</label>
-              <div className="colar-linha">
-                <input id="link-aula" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://www.youtube.com/watch?v=..." />
-                <button onClick={usarLink} disabled={!link}>Usar esta aula</button>
+      <ol className="trilha-aulas">
+        {aulas.map((a) => {
+          const chave = chaveAula(id, a.id)
+          const feita = aulasConcluidas.includes(chave)
+          const video = videosEscolhidos[chave] ?? (a.ordem === 1 ? videosEscolhidos[id] : undefined) ?? indice[chave]?.[0]?.id
+          return (
+            <li key={a.id} className={`aula-cartao ${feita ? 'feita' : ''}`}>
+              <Link to={`/estudar/${id}/${a.id}`} className="aula-capa" aria-label={`Abrir aula ${a.ordem}: ${a.nome}`}>
+                {video
+                  ? <img src={`https://i.ytimg.com/vi/${video}/mqdefault.jpg`} alt="" loading="lazy" />
+                  : <span className="aula-capa-arte"><Selo nome={tp.materia.id} cor={area.cor} tamanho="m" /><span className="aula-num">{String(a.ordem).padStart(2, '0')}</span></span>}
+                <span className="aula-play"><Icone nome="play" tamanho={18} /></span>
+              </Link>
+              <div className="aula-info">
+                <Link to={`/estudar/${id}/${a.id}`} className="aula-titulo">{a.nome}</Link>
+                <span className="etiquetas"><span className="etiqueta">Aula {a.ordem}</span>{!video && <span className="etiqueta suave">escolher vídeo</span>}</span>
+                <Peso n={tp.peso} />
+                <label className="concluido">
+                  <input type="checkbox" checked={feita} onChange={() => { alternarAula(chave); if (!feita) avisar('Aula concluída') }} />
+                  Concluído
+                </label>
               </div>
-              {erroLink && <p className="erro">{erroLink}</p>}
-            </div>
-          )}
-        </div>
+            </li>
+          )
+        })}
+        <li className="aula-cartao exercicios">
+          <Link to={`/questoes?topico=${id}`} className="aula-capa" aria-label="Abrir exercícios do tópico">
+            <span className="aula-capa-arte"><Icone nome="questoes" tamanho={34} /></span>
+          </Link>
+          <div className="aula-info">
+            <Link to={`/questoes?topico=${id}`} className="aula-titulo">Exercícios de {tp.nome}</Link>
+            <span className="etiquetas"><span className="etiqueta">Questões do ENEM</span></span>
+            <small className="dica">{dom ? `Você acertou ${Math.round((100 * dom.acertos) / dom.total)}% de ${dom.total} questões.` : 'Questões de provas anteriores, com resolução.'}</small>
+          </div>
+        </li>
+      </ol>
 
-        {!foco && (
-          <aside className="materiais cartao">
-            <Link to={`/questoes?topico=${tp.id}`} className="botao-primario"><Icone nome="questoes" tamanho={18} /> Resolver questões deste tópico</Link>
-
-            {indexados.length > 0 && (
-              <div>
-                <h2>Aulas sugeridas</h2>
-                {indexados.map((v) => (
-                  <button key={v.id} className={`video-item ${v.id === videoAtual ? 'ativo' : ''}`} onClick={() => setVideoAtual(v.id)}>
-                    <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" />
-                    <span>{v.titulo}<small>{v.canal}</small></span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div>
-              <h2>Suas anotações</h2>
-              <textarea
-                value={anotacoes[id] ?? ''}
-                onChange={(e) => setEstado((s) => ({ ...s, anotacoes: { ...s.anotacoes, [id]: e.target.value } }))}
-                placeholder="Fórmulas, macetes e dúvidas para revisar depois. Salva sozinho."
-                rows={7}
-              />
-            </div>
-
-            <div>
-              <h2>Outras fontes gratuitas</h2>
-              <ul className="fontes">
-                {(CANAIS[tp.materia.id] ?? []).map((c) => (
-                  <li key={c.handle}><a href={buscaYoutube(`${c.nome} ${tp.nome}`, '')} target="_blank" rel="noreferrer">Aulas de {c.nome}</a></li>
-                ))}
-                <li><a href={`https://www.google.com/search?q=${encodeURIComponent(`${tp.nome} resumo ENEM filetype:pdf`)}`} target="_blank" rel="noreferrer">Resumos em PDF</a></li>
-                <li><a href={buscaYoutube(`${tp.nome} questões resolvidas`, 'ENEM')} target="_blank" rel="noreferrer">Questões resolvidas em vídeo</a></li>
-              </ul>
-            </div>
-          </aside>
-        )}
-      </div>
+      {anotacoes[id] && (
+        <details className="cartao anotacoes-resumo">
+          <summary>Suas anotações deste tópico</summary>
+          <p>{anotacoes[id]}</p>
+        </details>
+      )}
     </section>
   )
 }

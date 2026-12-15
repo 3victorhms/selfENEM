@@ -48,11 +48,22 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: /Ataque/ })).toBeTruthy()
   })
 
-  it('tela de estudo aceita um link do YouTube e mostra o player', async () => {
+  it('tópico mostra as aulas em ordem e depois os exercícios', async () => {
     window.location.hash = '#/estudar/probabilidade'
     render(<HashRouter><App /></HashRouter>)
     expect(await screen.findByRole('heading', { level: 1, name: 'Probabilidade e análise combinatória' })).toBeTruthy()
-    fireEvent.change(screen.getByLabelText('Link da aula'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } })
+    const titulos = [...document.querySelectorAll('.aula-titulo')].map((a) => a.textContent)
+    expect(titulos[0]).toBe('Princípio fundamental da contagem')
+    expect(titulos.at(-1)).toBe('Exercícios de Probabilidade e análise combinatória')
+    fireEvent.click(screen.getAllByLabelText('Concluído')[0])
+    expect(screen.getByText(/1/, { selector: '.topico-progresso b' })).toBeTruthy()
+  })
+
+  it('tela da aula aceita um link do YouTube e mostra o player', async () => {
+    window.location.hash = '#/estudar/probabilidade/principio-fundamental-da-contagem'
+    render(<HashRouter><App /></HashRouter>)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Princípio fundamental da contagem' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Link do vídeo'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } })
     fireEvent.click(screen.getByText('Usar esta aula'))
     expect(document.querySelector('iframe')!.getAttribute('src')).toContain('/embed/dQw4w9WgXcQ')
     fireEvent.click(screen.getByText('Modo foco'))
@@ -105,5 +116,23 @@ describe('Questões: cortar e confirmar', () => {
     fireEvent.click(screen.getByText('Confirmar resposta B'))
     expect(screen.getByText('Sua resposta, incorreta')).toBeTruthy()
     expect(screen.getByText('Correta')).toBeTruthy()
+  })
+})
+
+describe('Redação', () => {
+  afterEach(cleanup)
+
+  it('lista os temas e salva o texto escrito', async () => {
+    window.location.hash = '#/redacao'
+    render(<HashRouter><App /></HashRouter>)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Redação' })).toBeTruthy()
+    expect(document.querySelectorAll('.tema').length).toBeGreaterThan(40)
+    fireEvent.click(screen.getByText('Os desafios das mudanças climáticas no Brasil'))
+    const folha = await screen.findByLabelText(/Redação sobre/)
+    vi.useFakeTimers()
+    fireEvent.change(folha, { target: { value: 'O Brasil vive enchentes e secas cada vez mais fortes.' } })
+    vi.advanceTimersByTime(1100)
+    vi.useRealTimers()
+    expect(JSON.parse(localStorage.getItem('selfenem:v1')!).redacoes['os-desafios-das-mudancas-climaticas-no-brasil'].texto).toContain('enchentes')
   })
 })

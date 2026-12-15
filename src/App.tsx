@@ -9,6 +9,9 @@ import Inicio from './pages/Inicio'
 import Rotina from './pages/Rotina'
 import Estudar from './pages/Estudar'
 import Topico from './pages/Topico'
+import Aula from './pages/Aula'
+import Redacao from './pages/Redacao'
+import Escrever from './pages/Escrever'
 import Exercicios from './pages/Exercicios'
 import Perfil from './pages/Perfil'
 
@@ -23,6 +26,7 @@ const ABAS = [
   { to: '/rotina', nome: 'Rotina', icone: 'rotina' },
   { to: '/estudar', nome: 'Estudar', icone: 'estudar' },
   { to: '/questoes', nome: 'Questões', icone: 'questoes' },
+  { to: '/redacao', nome: 'Redação', icone: 'redacao' },
   { to: '/perfil', nome: 'Perfil', icone: 'perfil' },
 ]
 
@@ -101,6 +105,9 @@ export default function App() {
           <Route path="/rotina" element={exigePerfil(<Rotina />)} />
           <Route path="/estudar" element={<Estudar />} />
           <Route path="/estudar/:topico" element={<Topico />} />
+          <Route path="/estudar/:topico/:aula" element={<Aula />} />
+          <Route path="/redacao" element={<Redacao />} />
+          <Route path="/redacao/:tema" element={<Escrever />} />
           <Route path="/questoes" element={<Exercicios />} />
           <Route path="/exercicios" element={<Navigate to={`/questoes${local.search}`} />} />
           <Route path="/matriz" element={<Navigate to="/estudar" />} />

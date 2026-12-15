@@ -23,19 +23,23 @@ export interface Resposta {
 
 export type Tema = 'sistema' | 'claro' | 'escuro'
 
+export interface Redacao { texto: string; atualizado: string }
+
 export interface Estado {
   perfil: Perfil | null
   respostas: Resposta[]
   sessoesFeitas: string[] // ids de sessões da rotina marcadas como feitas
   minutosPorDia: Record<string, number> // AAAA-MM-DD -> minutos estudados
   anotacoes: Record<string, string> // tópico -> anotações do aluno
-  videosEscolhidos: Record<string, string> // tópico -> id de vídeo do YouTube colado pelo aluno
+  videosEscolhidos: Record<string, string> // "tópico/aula" (ou tópico) -> id de vídeo do YouTube colado pelo aluno
+  aulasConcluidas: string[] // "tópico/aula" das videoaulas marcadas como concluídas
+  redacoes: Record<string, Redacao> // id do tema -> texto escrito
   tema: Tema
   dono?: string // id da conta a que este progresso pertence
 }
 
 const CHAVE = 'selfenem:v1'
-const vazio: Estado = { perfil: null, respostas: [], sessoesFeitas: [], minutosPorDia: {}, anotacoes: {}, videosEscolhidos: {}, tema: 'sistema' }
+const vazio: Estado = { perfil: null, respostas: [], sessoesFeitas: [], minutosPorDia: {}, anotacoes: {}, videosEscolhidos: {}, aulasConcluidas: [], redacoes: {}, tema: 'sistema' }
 
 function ler(): Estado {
   try {
@@ -102,9 +106,29 @@ export function juntar(local: Estado, remoto: Partial<Estado> | null, dono: stri
     minutosPorDia,
     anotacoes: { ...base.anotacoes, ...Object.fromEntries(Object.entries(remoto.anotacoes ?? {}).filter(([, v]) => v)) },
     videosEscolhidos: { ...base.videosEscolhidos, ...(remoto.videosEscolhidos ?? {}) },
+    aulasConcluidas: [...new Set([...(remoto.aulasConcluidas ?? []), ...(base.aulasConcluidas ?? [])])],
+    redacoes: juntarRedacoes(base.redacoes ?? {}, remoto.redacoes ?? {}),
     tema: base.tema,
     dono,
   }
+}
+
+function juntarRedacoes(a: Record<string, Redacao>, b: Record<string, Redacao>) {
+  const r = { ...a }
+  for (const [id, red] of Object.entries(b)) if (!r[id] || red.atualizado > r[id].atualizado) r[id] = red
+  return r
+}
+
+/** Marca ou desmarca uma videoaula como concluída. */
+export function alternarAula(chave: string) {
+  setEstado((e) => ({
+    ...e,
+    aulasConcluidas: e.aulasConcluidas.includes(chave) ? e.aulasConcluidas.filter((x) => x !== chave) : [...e.aulasConcluidas, chave],
+  }))
+}
+
+export function salvarRedacao(id: string, texto: string) {
+  setEstado((e) => ({ ...e, redacoes: { ...e.redacoes, [id]: { texto, atualizado: new Date().toISOString() } } }))
 }
 
 export function mesclarEstado(remoto: Partial<Estado> | null, dono: string) {

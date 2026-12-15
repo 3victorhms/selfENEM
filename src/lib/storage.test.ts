@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { juntar, type Estado } from './storage'
 
 const base: Estado = {
-  perfil: null, respostas: [], sessoesFeitas: [], minutosPorDia: {}, anotacoes: {}, videosEscolhidos: {}, tema: 'sistema',
+  perfil: null, respostas: [], sessoesFeitas: [], minutosPorDia: {}, anotacoes: {}, videosEscolhidos: {}, aulasConcluidas: [], redacoes: {}, tema: 'sistema',
 }
 const resp = (chave: string, em: string) => ({ chave, em, acertou: true, topicos: ['t'] }) as unknown as Estado['respostas'][number]
 
@@ -27,5 +27,12 @@ describe('juntar progresso do aparelho com a conta', () => {
   it('primeiro login sem nada na nuvem mantém o que já estava no aparelho', () => {
     const local: Estado = { ...base, sessoesFeitas: ['s1'] }
     expect(juntar(local, null, 'u1').sessoesFeitas).toEqual(['s1'])
+  })
+})
+
+import { TEMAS } from '../data/temasRedacao'
+describe('temas de redação', () => {
+  it('têm ids únicos', () => {
+    expect(new Set(TEMAS.map((t) => t.id)).size).toBe(TEMAS.length)
   })
 })
