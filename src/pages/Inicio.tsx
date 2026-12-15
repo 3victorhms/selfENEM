@@ -1,27 +1,29 @@
 import { Link } from 'react-router-dom'
 import { AREAS, CICLOS, TODOS_TOPICOS } from '../data/matriz'
 import { useEstado, dominioPorTopico, questoesPorDia } from '../lib/storage'
-import { cicloAtual, gerarSemana, indiceSemana, inicioDaSemana, isoDia, semanasAteProva } from '../lib/rotina'
+import { cicloAtual, gerarSemana, inicioDaSemana, isoDia, semanasAteProva } from '../lib/rotina'
+import { chaveAula } from '../data/subtopicos'
 import SessaoCard from './SessaoCard'
 import Constancia from './Constancia'
 import Icone, { Selo } from '../components/Icone'
 
 export default function Inicio() {
-  const { perfil, respostas, sessoesFeitas, minutosPorDia } = useEstado()
+  const { perfil, respostas, sessoesFeitas, minutosPorDia, aulasConcluidas } = useEstado()
   if (!perfil) return null
   const hoje = new Date()
   const hojeIso = isoDia(hoje)
   const dom = dominioPorTopico(respostas)
   const ini = inicioDaSemana(hoje)
-  const semana = gerarSemana(perfil, ini, dom, indiceSemana(hoje))
+  const semana = gerarSemana(perfil, ini, dom)
+  const feita = (x: (typeof semana)[number]) => sessoesFeitas.includes(x.id) || (!!x.aula && aulasConcluidas.includes(chaveAula(x.topico!.id, x.aula.id)))
   const deHoje = semana.filter((s) => s.data === hojeIso)
-  const feitasHoje = deHoje.filter((s) => sessoesFeitas.includes(s.id)).length
+  const feitasHoje = deHoje.filter(feita).length
   const ciclo = CICLOS.find((c) => c.id === cicloAtual(perfil, hoje))!
   const porDia = questoesPorDia(respostas)
   const diasEstudados = new Set([...Object.keys(minutosPorDia).filter((d) => minutosPorDia[d] > 0), ...Object.keys(porDia)]).size
   const iniIso = isoDia(ini)
   const daSemana = (d: string) => d >= iniIso && d <= hojeIso
-  const aulasSemana = semana.filter((s) => (s.tipo === 'teoria' || s.tipo === 'revisao') && sessoesFeitas.includes(s.id)).length
+  const aulasSemana = semana.filter((s) => (s.tipo === 'teoria' || s.tipo === 'revisao') && feita(s)).length
   const aulasMeta = semana.filter((s) => s.tipo === 'teoria' || s.tipo === 'revisao').length
   const questoesSemana = Object.entries(porDia).filter(([d]) => daSemana(d)).reduce((s, [, n]) => s + n, 0)
   const minutosSemana = Object.entries(minutosPorDia).filter(([d]) => daSemana(d)).reduce((s, [, n]) => s + n, 0)
@@ -43,6 +45,8 @@ export default function Inicio() {
           <Link to="/estudar?ver=ciclos" className="numero"><Selo nome="ciclo" cor={ciclo.cor} /><span>Ciclo<b className="linha">{ciclo.nome}</b></span></Link>
         </div>
       </div>
+
+      <Meta />
 
       <div className="painel-grade">
         <div className="cartao">
@@ -82,5 +86,42 @@ export default function Inicio() {
         </div>
       </div>
     </section>
+  )
+}
+
+// Frases curtas que mudam a cada dia, para a meta não virar paisagem.
+const FRASES = [
+  'Cada aula de hoje é um passo até lá.',
+  'Constância vence intensidade. Faça a parte de hoje.',
+  'Quem chega lá é quem continua estudando nos dias comuns.',
+  'Uma questão a mais hoje é um ponto a mais em novembro.',
+  'Errar agora é treino. Errar na prova é o que você está evitando.',
+  'Seu eu de novembro vai agradecer pelo estudo de hoje.',
+  'Não precisa ser perfeito, precisa ser feito.',
+]
+
+function Meta() {
+  const { perfil } = useEstado()
+  if (!perfil) return null
+  const m = perfil.meta
+  const dias = Math.max(0, Math.ceil((new Date(perfil.dataProva + 'T12:00:00').getTime() - Date.now()) / 864e5))
+  const frase = FRASES[Math.floor(Date.now() / 864e5) % FRASES.length]
+  if (!m?.curso) {
+    return (
+      <Link to="/perfil" className="cartao meta vazia">
+        <Selo nome="alvo" cor="var(--acao)" />
+        <span><b>Qual curso você quer?</b><br /><small>Coloque sua meta no perfil para vê-la aqui todo dia.</small></span>
+      </Link>
+    )
+  }
+  return (
+    <div className="cartao meta">
+      <Selo nome="alvo" cor="var(--acao)" />
+      <div>
+        <span className="tarefa-tipo">Sua meta</span>
+        <p className="meta-curso">{m.curso}{m.faculdade ? ` na ${m.faculdade}` : ''}</p>
+        <p className="dica">{m.nota ? `Nota de corte alvo: ${m.nota}. ` : ''}Faltam {dias} dias. {frase}</p>
+      </div>
+    </div>
   )
 }

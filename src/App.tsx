@@ -11,6 +11,7 @@ import Estudar from './pages/Estudar'
 import Topico from './pages/Topico'
 import Aula from './pages/Aula'
 import Redacao from './pages/Redacao'
+import Simulados from './pages/Simulados'
 import Escrever from './pages/Escrever'
 import Exercicios from './pages/Exercicios'
 import Perfil from './pages/Perfil'
@@ -26,6 +27,7 @@ const ABAS = [
   { to: '/rotina', nome: 'Rotina', icone: 'rotina' },
   { to: '/estudar', nome: 'Estudar', icone: 'estudar' },
   { to: '/questoes', nome: 'Questões', icone: 'questoes' },
+  { to: '/simulados', nome: 'Simulados', icone: 'relogio' },
   { to: '/redacao', nome: 'Redação', icone: 'redacao' },
   { to: '/perfil', nome: 'Perfil', icone: 'perfil' },
 ]
@@ -106,6 +108,7 @@ export default function App() {
           <Route path="/estudar" element={<Estudar />} />
           <Route path="/estudar/:topico" element={<Topico />} />
           <Route path="/estudar/:topico/:aula" element={<Aula />} />
+          <Route path="/simulados" element={<Simulados />} />
           <Route path="/redacao" element={<Redacao />} />
           <Route path="/redacao/:tema" element={<Escrever />} />
           <Route path="/questoes" element={<Exercicios />} />

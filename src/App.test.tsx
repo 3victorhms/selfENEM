@@ -51,10 +51,10 @@ describe('App', () => {
   it('tópico mostra as aulas em ordem e depois os exercícios', async () => {
     window.location.hash = '#/estudar/probabilidade'
     render(<HashRouter><App /></HashRouter>)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Probabilidade e análise combinatória' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Análise combinatória e probabilidade' })).toBeTruthy()
     const titulos = [...document.querySelectorAll('.aula-titulo')].map((a) => a.textContent)
     expect(titulos[0]).toBe('Princípio fundamental da contagem')
-    expect(titulos.at(-1)).toBe('Exercícios de Probabilidade e análise combinatória')
+    expect(titulos.at(-1)).toBe('Exercícios de Análise combinatória e probabilidade')
     fireEvent.click(screen.getAllByLabelText('Concluído')[0])
     expect(screen.getByText(/1/, { selector: '.topico-progresso b' })).toBeTruthy()
   })

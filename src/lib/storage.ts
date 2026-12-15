@@ -12,6 +12,11 @@ export interface Perfil {
   materiasFracas: string[]
   lingua: 'ingles' | 'espanhol'
   ciclo?: 'auto' | 'nivelamento' | 'construcao' | 'ataque'
+  modo?: 'leve' | 'equilibrado' | 'intenso'
+  focos?: ('linguagens' | 'ciencias-humanas' | 'ciencias-natureza' | 'matematica')[] // até 2 áreas
+  dataInicio?: string // AAAA-MM-DD, começo do plano
+  dataFim?: string // AAAA-MM-DD, até quando quer terminar (padrão: véspera da prova)
+  meta?: { curso: string; faculdade: string; nota?: number }
 }
 
 export interface Resposta {
@@ -25,6 +30,28 @@ export type Tema = 'sistema' | 'claro' | 'escuro'
 
 export interface Redacao { texto: string; atualizado: string }
 
+/** Simulado em andamento: sobrevive a recarregar a página. */
+export interface SimuladoAtual {
+  prova: string // id da prova
+  titulo: string
+  dia: 1 | 2
+  inicio: number // ms
+  duracaoMin: number
+  respostas: Record<string, string> // chave da questão -> letra
+}
+
+export interface ResultadoSimulado {
+  id: string
+  prova: string
+  titulo: string
+  dia: 1 | 2
+  data: string // ISO
+  minutos: number
+  acertos: number
+  total: number
+  porArea: Record<string, { acertos: number; total: number }>
+}
+
 export interface Estado {
   perfil: Perfil | null
   respostas: Resposta[]
@@ -34,12 +61,14 @@ export interface Estado {
   videosEscolhidos: Record<string, string> // "tópico/aula" (ou tópico) -> id de vídeo do YouTube colado pelo aluno
   aulasConcluidas: string[] // "tópico/aula" das videoaulas marcadas como concluídas
   redacoes: Record<string, Redacao> // id do tema -> texto escrito
+  simulados: ResultadoSimulado[]
+  simuladoAtual: SimuladoAtual | null
   tema: Tema
   dono?: string // id da conta a que este progresso pertence
 }
 
 const CHAVE = 'selfenem:v1'
-const vazio: Estado = { perfil: null, respostas: [], sessoesFeitas: [], minutosPorDia: {}, anotacoes: {}, videosEscolhidos: {}, aulasConcluidas: [], redacoes: {}, tema: 'sistema' }
+const vazio: Estado = { perfil: null, respostas: [], sessoesFeitas: [], minutosPorDia: {}, anotacoes: {}, videosEscolhidos: {}, aulasConcluidas: [], redacoes: {}, simulados: [], simuladoAtual: null, tema: 'sistema' }
 
 function ler(): Estado {
   try {
@@ -108,6 +137,8 @@ export function juntar(local: Estado, remoto: Partial<Estado> | null, dono: stri
     videosEscolhidos: { ...base.videosEscolhidos, ...(remoto.videosEscolhidos ?? {}) },
     aulasConcluidas: [...new Set([...(remoto.aulasConcluidas ?? []), ...(base.aulasConcluidas ?? [])])],
     redacoes: juntarRedacoes(base.redacoes ?? {}, remoto.redacoes ?? {}),
+    simulados: [...new Map([...(base.simulados ?? []), ...(remoto.simulados ?? [])].map((x) => [x.id, x])).values()].sort((a, b) => a.data.localeCompare(b.data)),
+    simuladoAtual: [base.simuladoAtual, remoto.simuladoAtual].filter(Boolean).sort((a, b) => b!.inicio - a!.inicio)[0] ?? null,
     tema: base.tema,
     dono,
   }

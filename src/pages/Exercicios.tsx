@@ -19,7 +19,7 @@ export function separarComando(texto: string): { corpo: string; comando: string 
   return i >= 0 ? { corpo: t.slice(0, i + 1), comando: t.slice(i + 2) } : { corpo: '', comando: t }
 }
 
-function ComandoMarcado({ texto }: { texto: string }) {
+export function ComandoMarcado({ texto }: { texto: string }) {
   const { corpo, comando } = separarComando(texto)
   const partes = comando.split(COMANDO)
   return (
@@ -73,7 +73,8 @@ export default function Exercicios() {
     listarProvas()
       .then((ps) => {
         setAnos(ps)
-        setEscolhidos(ps.filter((p) => p.tipo !== 'reaplicacao').slice(0, 5).map(idProva))
+        const pedida = params.get('prova')
+        setEscolhidos(pedida && ps.some((p) => idProva(p) === pedida) ? [pedida] : ps.filter((p) => p.tipo !== 'reaplicacao').slice(0, 5).map(idProva))
       })
       .catch(() => setErro('Não foi possível carregar a lista de provas. Confira a conexão e recarregue a página.'))
   }, [])

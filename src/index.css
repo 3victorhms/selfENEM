@@ -508,3 +508,57 @@ button.link { border: none; background: none; color: var(--acao); font-weight: 6
   .tema small { display: none; }
   .pagina-topo .botao-primario { width: 100%; }
 }
+
+/* ---------- Ritmo de estudo e plano ---------- */
+.duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .duas-colunas { grid-template-columns: 1fr; } }
+.modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (max-width: 720px) { .modos { grid-template-columns: 1fr; } }
+.modo { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px; border-radius: 14px;
+  border: 2px solid var(--linha); background: var(--superficie); color: var(--texto); font: inherit; cursor: pointer; }
+.modo b { font-size: 1.05rem; }
+.modo span { color: var(--suave); font-size: .88rem; line-height: 1.4; }
+.modo small { margin-top: auto; font-weight: 700; color: var(--suave); }
+.modo.ativo { border-color: var(--acao); background: var(--acao-suave); }
+.modo.ativo small { color: var(--acao); }
+.viabilidade { padding: 12px 14px; border-radius: 12px; line-height: 1.5; border-left: 4px solid; }
+.viabilidade.boa { border-color: var(--certo); background: color-mix(in srgb, var(--certo) 12%, transparent); }
+.viabilidade.ruim { border-color: var(--errado); background: color-mix(in srgb, var(--errado) 10%, transparent); }
+.meta { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; border-left: 4px solid var(--acao); text-decoration: none; color: var(--texto); }
+.meta p { margin: 2px 0; }
+.meta-curso { font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; }
+.meta.vazia { border-left-style: dashed; }
+.plano-resumo { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.plano-resumo p { margin: 4px 0; }
+@media (max-width: 560px) { .plano-resumo { flex-direction: column; align-items: stretch; } }
+.tarefa-sub { color: var(--suave); font-size: .82rem; }
+
+/* ---------- Simulados ---------- */
+.modos.dois { grid-template-columns: 1fr 1fr; }
+.acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.acoes a.botao-secundario, .acoes .botao-primario { display: inline-flex; gap: 8px; align-items: center; text-decoration: none; }
+.historico { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.historico li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.historico .nota { font-size: 1.4rem; }
+.historico .nota small { color: var(--suave); font-size: .9rem; }
+.simulado-barra { position: sticky; top: 70px; z-index: 5; display: flex; gap: 14px; align-items: center; justify-content: space-between;
+  padding: 10px 14px; margin: 0 0 14px; border-radius: 14px; background: var(--superficie); border: 1px solid var(--linha); box-shadow: 0 6px 20px -12px rgba(0,0,0,.25); }
+.simulado-barra > div { display: flex; flex-direction: column; min-width: 0; }
+.simulado-barra small { color: var(--suave); }
+.cronometro { font-variant-numeric: tabular-nums; font-size: 1.6rem; font-weight: 800; letter-spacing: .02em; }
+.cronometro.acabando { color: var(--errado); }
+.cartao-resposta { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; margin-bottom: 16px; }
+.cartao-resposta a { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; border-radius: 10px;
+  border: 1px solid var(--linha); background: var(--superficie); color: var(--texto); text-decoration: none; font-size: .85rem; font-weight: 700; }
+.cartao-resposta a small { font-size: .7rem; color: var(--acao-texto); }
+.cartao-resposta a.marcada { background: var(--acao); border-color: var(--acao); color: var(--acao-texto); }
+.confirmar-entrega { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 9; width: min(92vw, 560px); border-left: 4px solid var(--acao); box-shadow: 0 18px 50px -12px rgba(0,0,0,.35); }
+.botao-texto { background: none; border: none; color: var(--suave); text-decoration: underline; cursor: pointer; font: inherit; }
+.botao-primario.largo { width: 100%; margin-top: 8px; }
+@media (max-width: 560px) {
+  .simulado-barra { gap: 10px; padding: 8px 10px; }
+  .simulado-barra > div b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .85rem; }
+  .simulado-barra > div small { font-size: .78rem; }
+  .simulado-barra .botao-primario { padding: 10px 14px; }
+  .cronometro { font-size: 1.2rem; }
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { juntar, type Estado } from './storage'
 
 const base: Estado = {
-  perfil: null, respostas: [], sessoesFeitas: [], minutosPorDia: {}, anotacoes: {}, videosEscolhidos: {}, aulasConcluidas: [], redacoes: {}, tema: 'sistema',
+  perfil: null, respostas: [], sessoesFeitas: [], minutosPorDia: {}, anotacoes: {}, videosEscolhidos: {}, aulasConcluidas: [], redacoes: {}, simulados: [], simuladoAtual: null, tema: 'sistema',
 }
 const resp = (chave: string, em: string) => ({ chave, em, acertou: true, topicos: ['t'] }) as unknown as Estado['respostas'][number]
 
