@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { setEstado, useEstado, type Tema } from './lib/storage'
 import { useAviso } from './lib/aviso'
@@ -43,6 +43,26 @@ export default function App() {
   const local = useLocation()
   const foco = local.search.includes('foco=1')
 
+  // Transição entre páginas: a nova página entra deslizando do lado para onde o aluno foi no menu
+  // (mais à direita no menu entra pela direita; voltar entra pela esquerda; abrir um tópico "aprofunda").
+  const materia = new URLSearchParams(local.search).get('materia') ?? ''
+  const chave = `${local.pathname}|${materia}`
+  const profundidade = local.pathname.split('/').filter(Boolean).length + (materia ? 1 : 0)
+  const ordem = ABAS.findIndex((a) => a.to !== '/' && local.pathname.startsWith(a.to))
+  const atual = { chave, ordem: ordem === -1 ? 0 : ordem, profundidade }
+  const anterior = useRef(atual)
+  const direcao = useRef('entrar')
+  if (anterior.current.chave !== chave) {
+    const a = anterior.current
+    direcao.current =
+      a.ordem === atual.ordem ? (atual.profundidade >= a.profundidade ? 'aprofundar' : 'subir')
+      : atual.ordem > a.ordem ? 'direita' : 'esquerda'
+    anterior.current = atual
+  }
+  useEffect(() => {
+    if (!local.hash) window.scrollTo({ top: 0 })
+  }, [chave, local.hash])
+
   useEffect(() => {
     const raiz = document.documentElement
     if (tema === 'sistema') delete raiz.dataset.tema
@@ -64,7 +84,8 @@ export default function App() {
         </div>
       </header>
       <main id="conteudo">
-        <Routes>
+        <div key={chave} className={`pagina pagina-${direcao.current}`}>
+        <Routes location={local}>
           <Route path="/" element={exigePerfil(<Inicio />)} />
           <Route path="/rotina" element={exigePerfil(<Rotina />)} />
           <Route path="/estudar" element={<Estudar />} />
@@ -74,6 +95,7 @@ export default function App() {
           <Route path="/matriz" element={<Navigate to="/estudar" />} />
           <Route path="/perfil" element={<Perfil />} />
         </Routes>
+        </div>
       </main>
       <nav className="abas" aria-label="Principal"><Abas /></nav>
       {aviso && (

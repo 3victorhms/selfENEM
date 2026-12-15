@@ -325,3 +325,21 @@ mark { background: color-mix(in srgb, var(--certo) 22%, transparent); color: inh
   .imp-gabarito table { border-collapse: collapse; width: 100%; }
   .imp-gabarito th, .imp-gabarito td { border: 1px solid #999; padding: 4px 8px; text-align: left; }
 }
+
+/* ---------- Transição entre páginas ---------- */
+.pagina { animation: .34s cubic-bezier(.2, .7, .2, 1) both; }
+.pagina-entrar { animation-name: pg-surgir; }
+.pagina-direita { animation-name: pg-da-direita; }
+.pagina-esquerda { animation-name: pg-da-esquerda; }
+.pagina-aprofundar { animation-name: pg-aprofundar; }
+.pagina-subir { animation-name: pg-subir; }
+@keyframes pg-surgir { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pg-da-direita { from { opacity: 0; transform: translateX(28px); } }
+@keyframes pg-da-esquerda { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes pg-aprofundar { from { opacity: 0; transform: scale(.985) translateY(10px); } }
+@keyframes pg-subir { from { opacity: 0; transform: scale(1.01) translateY(-6px); } }
+/* o card "cartão" fixo dentro da página não deve herdar transform depois da animação */
+.pagina { animation-fill-mode: backwards; }
+/* indicador do menu desliza junto */
+.menu a, .abas a { transition: color .2s, background-color .2s; }
+@media print { .pagina { animation: none !important; } }
