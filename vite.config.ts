@@ -9,6 +9,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registrado em src/main.tsx para recarregar ao atualizar
       includeAssets: ['icon.svg'],
       manifest: {
         name: 'selfENEM',
@@ -25,6 +26,9 @@ export default defineConfig({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         runtimeCaching: [
           {
