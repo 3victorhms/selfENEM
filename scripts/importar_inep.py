@@ -48,10 +48,59 @@ def existe(url):
     return nome in links_do_ano(ano)
 
 
-def baixar(url, destino):
-    req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=180) as r, open(destino, 'wb') as f:
-        shutil.copyfileobj(r, f)
+_contexto = None
+
+
+def contexto_tls():
+    # O servidor de downloads do INEP não envia o certificado intermediário, então a verificação
+    # falha. Em vez de desligar a verificação, buscamos o intermediário pelo endereço que o próprio
+    # certificado indica (AIA) e o somamos às autoridades confiáveis do certifi.
+    global _contexto
+    if _contexto:
+        return _contexto
+    import ssl, certifi
+    from cryptography import x509
+    from cryptography.x509.oid import AuthorityInformationAccessOID, ExtensionOID
+    from cryptography.hazmat.primitives.serialization import Encoding
+    extras = []
+    pem = ssl.get_server_certificate(('download.inep.gov.br', 443))
+    cert = x509.load_pem_x509_certificate(pem.encode())
+    for _ in range(3):
+        try:
+            aia = cert.extensions.get_extension_for_oid(ExtensionOID.AUTHORITY_INFORMATION_ACCESS).value
+        except x509.ExtensionNotFound:
+            break
+        urls = [d.access_location.value for d in aia if d.access_method == AuthorityInformationAccessOID.CA_ISSUERS]
+        if not urls:
+            break
+        dados = urllib.request.urlopen(urllib.request.Request(urls[0], headers=UA), timeout=60).read()
+        try:
+            cert = x509.load_der_x509_certificate(dados)
+        except ValueError:
+            cert = x509.load_pem_x509_certificate(dados)
+        extras.append(cert.public_bytes(Encoding.PEM).decode())
+        if cert.issuer == cert.subject:
+            break
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    if extras:
+        ctx.load_verify_locations(cadata=''.join(extras))
+    print(f'TLS do INEP: {len(extras)} certificado(s) intermediário(s) adicionados')
+    _contexto = ctx
+    return ctx
+
+
+def baixar(url, destino, tentativas=4):
+    import time
+    for i in range(tentativas):
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            with urllib.request.urlopen(req, timeout=180, context=contexto_tls()) as r, open(destino, 'wb') as f:
+                shutil.copyfileobj(r, f)
+            return
+        except Exception:
+            if i == tentativas - 1:
+                raise
+            time.sleep(5 * (i + 1))
 
 
 def achar_caderno(ano, tipo, dia):
