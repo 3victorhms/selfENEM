@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { setEstado, useEstado, type Tema } from './lib/storage'
 import { useAviso } from './lib/aviso'
+import { atualizarConta, useConta } from './lib/conta'
+import Entrar from './pages/Entrar'
 import Icone from './components/Icone'
 import Inicio from './pages/Inicio'
 import Rotina from './pages/Rotina'
@@ -39,6 +41,8 @@ function Abas() {
 
 export default function App() {
   const { perfil, tema } = useEstado()
+  const { carregando, usuario } = useConta()
+  useEffect(() => { atualizarConta() }, [])
   const aviso = useAviso()
   const local = useLocation()
   const foco = local.search.includes('foco=1')
@@ -70,6 +74,13 @@ export default function App() {
   }, [tema])
 
   const exigePerfil = (el: React.ReactElement) => (perfil ? el : <Navigate to="/perfil" />)
+
+  if (carregando) {
+    return <div className="abrindo" role="status"><span className="marca-sinal" aria-hidden="true" /> Abrindo o selfENEM…</div>
+  }
+  if (!usuario) {
+    return <main className="sem-conta"><Entrar /></main>
+  }
 
   return (
     <div className={`app ${foco ? 'modo-foco' : ''}`}>

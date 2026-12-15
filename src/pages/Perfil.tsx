@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CICLOS, MATERIAS } from '../data/matriz'
-import { avisar } from '../lib/aviso'
-import { exportarJSON, importarJSON, setEstado, useEstado, type Perfil as TPerfil } from '../lib/storage'
+import { setEstado, useEstado, type Perfil as TPerfil } from '../lib/storage'
+import { sairDaConta, useConta, useStatusSync } from '../lib/conta'
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
@@ -18,31 +18,14 @@ const PADRAO: TPerfil = {
 
 export default function Perfil() {
   const { perfil } = useEstado()
-  const [p, setP] = useState<TPerfil>(perfil ?? PADRAO)
+  const { usuario } = useConta()
+  const status = useStatusSync()
+  const [p, setP] = useState<TPerfil>(perfil ?? { ...PADRAO, nome: usuario?.name ?? '' })
   const navegar = useNavigate()
 
   function salvar() {
     setEstado((e) => ({ ...e, perfil: p }))
     navegar('/')
-  }
-
-  function baixarBackup() {
-    const url = URL.createObjectURL(new Blob([exportarJSON()], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'selfenem-progresso.json'
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  async function restaurar(arquivo: File | undefined) {
-    if (!arquivo) return
-    try {
-      importarJSON(await arquivo.text())
-      navegar('/')
-    } catch {
-      avisar('Esse arquivo não é um backup do selfENEM.')
-    }
   }
 
   return (
@@ -99,12 +82,11 @@ export default function Perfil() {
         </button>
       </div>
       <div className="cartao formulario">
-        <h2>Seu progresso</h2>
-        <p className="dica">Fica salvo só neste aparelho. Para trocar de celular, baixe o backup e restaure no outro.</p>
-        <button onClick={baixarBackup}>Baixar backup</button>
-        <label>Restaurar backup
-          <input type="file" accept="application/json" onChange={(e) => restaurar(e.target.files?.[0])} />
-        </label>
+        <h2>Sua conta</h2>
+        <p className="conta-linha"><span className="avatar pequeno" aria-hidden="true">{(usuario?.name || usuario?.email || '?')[0].toUpperCase()}</span>
+          <span><b>{usuario?.name}</b><br /><small>{usuario?.email}</small></span></p>
+        <p className="dica">{{ salvando: 'Salvando seu progresso…', salvo: 'Progresso salvo na sua conta. Entre em outro aparelho e ele estará lá.', erro: 'Não foi possível salvar agora. O progresso fica no aparelho e é enviado quando a internet voltar.', desligado: 'Sincronização desligada.' }[status]}</p>
+        <button className="botao-secundario" onClick={() => sairDaConta()}>Sair da conta</button>
       </div>
     </section>
   )

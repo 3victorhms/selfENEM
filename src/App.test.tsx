@@ -1,16 +1,27 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { HashRouter } from 'react-router-dom'
 import App from './App'
 
+// Testes rodam como se o aluno já tivesse entrado na conta (sem rede).
+vi.mock('./lib/nuvem', () => ({
+  usuarioAtual: async () => ({ id: 'u1', email: 'ana@exemplo.com', name: 'Ana' }),
+  iniciarSync: async () => {},
+  sair: async () => {},
+  statusSync: () => 'salvo',
+  aoMudarStatus: () => () => {},
+  mensagemErro: () => 'erro',
+  entrar: async () => {}, criarConta: async () => {}, enviarCodigo: async () => {}, entrarComCodigo: async () => {},
+}))
+
 describe('App', () => {
   afterEach(cleanup)
 
-  it('primeiro acesso pede o perfil e depois mostra a rotina de hoje', () => {
+  it('primeiro acesso pede o perfil e depois mostra a rotina de hoje', async () => {
     render(<HashRouter><App /></HashRouter>)
-    expect(screen.getByText('Vamos montar sua rotina')).toBeTruthy()
+    expect(await screen.findByText('Vamos montar sua rotina')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText('Como quer ser chamado'), { target: { value: 'Ana' } })
     for (const d of ['Dom', 'Sáb']) {
       const box = screen.getByText(d).querySelector('input')!
@@ -28,19 +39,19 @@ describe('App', () => {
     expect(screen.getByRole('status').textContent).toMatch(/Concluído|Metas de hoje concluídas/)
   })
 
-  it('Estudar alterna entre disciplinas e ciclos', () => {
+  it('Estudar alterna entre disciplinas e ciclos', async () => {
     window.location.hash = '#/estudar'
     render(<HashRouter><App /></HashRouter>)
-    expect(screen.getByRole('heading', { name: 'Linguagens, Códigos e suas Tecnologias' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Linguagens, Códigos e suas Tecnologias' })).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: 'Por ciclo' }))
     expect(screen.getByRole('heading', { name: /Nivelamento/ })).toBeTruthy()
     expect(screen.getByRole('heading', { name: /Ataque/ })).toBeTruthy()
   })
 
-  it('tela de estudo aceita um link do YouTube e mostra o player', () => {
+  it('tela de estudo aceita um link do YouTube e mostra o player', async () => {
     window.location.hash = '#/estudar/probabilidade'
     render(<HashRouter><App /></HashRouter>)
-    expect(screen.getByRole('heading', { level: 1, name: 'Probabilidade e análise combinatória' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Probabilidade e análise combinatória' })).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Link da aula'), { target: { value: 'https://youtu.be/dQw4w9WgXcQ' } })
     fireEvent.click(screen.getByText('Usar esta aula'))
     expect(document.querySelector('iframe')!.getAttribute('src')).toContain('/embed/dQw4w9WgXcQ')

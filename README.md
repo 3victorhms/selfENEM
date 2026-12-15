@@ -9,7 +9,7 @@ Funciona no navegador e pode ser instalada no celular como app (PWA).
 - **Matriz do ENEM**: 4 áreas, 11 matérias e 58 tópicos com peso de incidência (`src/data/matriz.ts`).
 - **Exercícios de provas anteriores**: questões oficiais via [API enem.dev](https://enem.dev) (dados públicos, GPL-2.0), com filtro por ano, área e tópico, correção na hora e histórico de acertos.
 - **Videoaulas por tópico**: canais gratuitos curados (`src/data/videos.ts`) e, com uma chave da YouTube Data API, um índice automático de vídeos por tópico.
-- **Sem servidor e sem login**: o progresso fica no aparelho, com backup/restauração em arquivo.
+- **Contas grátis**: cada aluno entra com e-mail e senha (ou código por e-mail) e o progresso fica salvo na conta, sincronizado entre celular e computador. Login e banco usam o plano gratuito do Neon (Neon Auth + Data API); a tabela `progresso` tem regra de segurança para cada aluno ver só a própria linha.
 
 ## Rodar no computador
 
@@ -34,6 +34,5 @@ YOUTUBE_API_KEY=sua_chave node scripts/indexar-videos.mjs
 
 ## Próximos passos possíveis
 
-- Login e sincronização entre aparelhos (Supabase, plano gratuito).
 - Correção de redação guiada pelas 5 competências.
 - Classificação das questões por tópico mais precisa (hoje é por palavras-chave).

@@ -31,6 +31,7 @@ export interface Estado {
   anotacoes: Record<string, string> // tópico -> anotações do aluno
   videosEscolhidos: Record<string, string> // tópico -> id de vídeo do YouTube colado pelo aluno
   tema: Tema
+  dono?: string // id da conta a que este progresso pertence
 }
 
 const CHAVE = 'selfenem:v1'
@@ -68,14 +69,47 @@ export function useEstado(): Estado {
   )
 }
 
-export function exportarJSON(): string {
-  return JSON.stringify(atual, null, 2)
+export function assinar(f: () => void): () => void {
+  ouvintes.add(f)
+  return () => { ouvintes.delete(f) }
 }
 
-export function importarJSON(texto: string) {
-  const dados = JSON.parse(texto) as Estado
-  if (!Array.isArray(dados.respostas)) throw new Error('Arquivo inválido')
-  setEstado(() => ({ ...vazio, ...dados }))
+/** Troca todo o progresso (ex.: ao sair da conta, volta ao vazio mantendo o tema). */
+export function substituirEstado(novo: Partial<Estado> | null) {
+  setEstado((e) => ({ ...vazio, tema: e.tema, ...(novo ?? {}) }))
+}
+
+/**
+ * Junta o progresso do aparelho com o da nuvem sem perder nada:
+ * respostas e sessões são somadas, minutos ficam com o maior valor do dia,
+ * perfil e anotações da nuvem têm preferência quando existem.
+ * Se o aparelho tinha progresso de OUTRA conta, ele é descartado.
+ */
+export function juntar(local: Estado, remoto: Partial<Estado> | null, dono: string): Estado {
+  const base: Estado = local.dono && local.dono !== dono ? { ...vazio, tema: local.tema } : local
+  if (!remoto) return { ...base, dono }
+  const chaveResp = (r: Resposta) => `${r.chave}|${r.em}`
+  const respostas = [...(remoto.respostas ?? [])]
+  const vistas = new Set(respostas.map(chaveResp))
+  for (const r of base.respostas) if (!vistas.has(chaveResp(r))) respostas.push(r)
+  respostas.sort((a, b) => a.em.localeCompare(b.em))
+  const minutosPorDia = { ...base.minutosPorDia }
+  for (const [d, m] of Object.entries(remoto.minutosPorDia ?? {})) minutosPorDia[d] = Math.max(m, minutosPorDia[d] ?? 0)
+  return {
+    perfil: remoto.perfil ?? base.perfil,
+    respostas,
+    sessoesFeitas: [...new Set([...(remoto.sessoesFeitas ?? []), ...base.sessoesFeitas])],
+    minutosPorDia,
+    anotacoes: { ...base.anotacoes, ...Object.fromEntries(Object.entries(remoto.anotacoes ?? {}).filter(([, v]) => v)) },
+    videosEscolhidos: { ...base.videosEscolhidos, ...(remoto.videosEscolhidos ?? {}) },
+    tema: base.tema,
+    dono,
+  }
+}
+
+export function mesclarEstado(remoto: Partial<Estado> | null, dono: string) {
+  const novo = juntar(getEstado(), remoto, dono)
+  if (JSON.stringify(novo) !== JSON.stringify(getEstado())) setEstado(() => novo)
 }
 
 /** Domínio de 0 a 1 por tópico, a partir das respostas (média com suavização). */

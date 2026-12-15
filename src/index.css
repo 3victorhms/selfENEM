@@ -343,3 +343,23 @@ mark { background: color-mix(in srgb, var(--certo) 22%, transparent); color: inh
 /* indicador do menu desliza junto */
 .menu a, .abas a { transition: color .2s, background-color .2s; }
 @media print { .pagina { animation: none !important; } }
+
+/* ---------- Conta ---------- */
+.abrindo { min-height: 100vh; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--suave); font-weight: 600; }
+.sem-conta { max-width: 1080px; padding-bottom: 40px; }
+.entrar { min-height: calc(100vh - 60px); display: grid; gap: 28px; align-items: center; }
+@media (min-width: 900px) { .entrar { grid-template-columns: 1.1fr 420px; gap: 56px; } }
+.entrar-lado .marca { margin-bottom: 28px; }
+.entrar-lado h1 { font-size: clamp(1.9rem, 4.5vw, 2.8rem); max-width: 16ch; }
+.entrar-lado p { color: var(--suave); font-size: 1.05rem; }
+.entrar-form { display: grid; gap: 14px; }
+.entrar-form .alternador { width: 100%; }
+.entrar-form .alternador button { flex: 1; }
+.entrar-form h2 { margin: 4px 0 0; }
+.entrar-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.entrar-form .botao-primario { width: 100%; }
+button.link { border: none; background: none; color: var(--acao); font-weight: 600; padding: 4px; }
+.conta-linha { display: flex; align-items: center; gap: 12px; margin: 0; }
+.conta-linha small { color: var(--suave); }
+.avatar.pequeno { width: 40px; height: 40px; font-size: 1rem; }
+.formulario > .botao-secundario { justify-self: start; }
