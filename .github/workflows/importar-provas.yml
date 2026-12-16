@@ -31,6 +31,7 @@ jobs:
           case "${{ github.event.inputs.banca }}" in
             enem) python scripts/importar_inep.py ${{ github.event.inputs.anos }} ;;
             fuvest) python scripts/importar_fuvest.py ${{ github.event.inputs.anos }} ;;
+            amostras) mkdir -p public/_amostras && python -c "import sys; sys.path.insert(0, 'scripts'); from rede import baixar; [baixar(u, 'public/_amostras/' + u.rsplit('/', 1)[-1]) for u in sys.argv[1:]]" ${{ github.event.inputs.anos }} ;;
             *) echo "Banca desconhecida" && exit 1 ;;
           esac
         env:
