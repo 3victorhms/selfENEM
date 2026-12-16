@@ -65,3 +65,20 @@ describe('separarComando', () => {
     expect(separarComando('Assinale a correta')).toEqual({ corpo: '', comando: 'Assinale a correta' })
   })
 })
+
+describe('bancas', () => {
+  it('reconhece a banca pelo id da prova', async () => {
+    const { bancaDoId, origemDaQuestao } = await import('./questoes')
+    expect(bancaDoId('fuvest-2025')).toBe('fuvest')
+    expect(bancaDoId('2015-reaplicacao')).toBe('enem')
+    expect(bancaDoId('2023')).toBe('enem')
+    expect(origemDaQuestao(q({ year: 2015, prova: '2015-reaplicacao' }))).toBe('ENEM 2015 reaplicação')
+    expect(origemDaQuestao(q({ year: 2025, prova: 'fuvest-2025' }))).toBe('FUVEST 2025')
+    expect(origemDaQuestao(q({ year: 2023 }))).toBe('ENEM 2023')
+  })
+  it('classifica por área questões que vêm como imagem', async () => {
+    const { inferirArea } = await import('./questoes')
+    expect(inferirArea(q({ discipline: null, texto: 'Calcule a probabilidade de sair uma bola azul na urna' }))).toBe('matematica')
+    expect(inferirArea(q({ discipline: null, texto: 'Durante a ditadura militar, o AI-5 fechou o Congresso' }))).toBe('ciencias-humanas')
+  })
+})

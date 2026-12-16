@@ -1,53 +1,46 @@
-name: Importar provas do INEP
-# Baixa os PDFs oficiais das provas que a API enem.dev não tem (2024 em diante e reaplicações),
-# extrai as questões e grava o resultado no branch "provas-inep" (nunca no main), para revisar antes de publicar.
+name: Importar provas
+# Baixa os PDFs oficiais das provas que a API enem.dev não tem (ENEM: todas as aplicações do INEP desde
+# 2009 e as regulares de 2024 em diante; FUVEST: 1ª fase desde 2005), extrai as questões e grava o
+# resultado no branch "provas-<banca>" (nunca no main), para revisar antes de publicar.
 # Rode manualmente (aba Actions) quando sair prova nova.
 on:
   workflow_dispatch:
     inputs:
-      modo:
-        description: 'amostras (temporário) ou importar'
-        required: false
-        default: 'importar'
-      urls:
-        description: 'URLs de PDFs de amostra'
-        required: false
-        default: ''
+      banca:
+        description: 'Banca: enem ou fuvest'
+        required: true
+        default: 'enem'
       anos:
-        description: 'Anos separados por espaço (vazio = 2010 a 2026)'
+        description: 'Anos separados por espaço (vazio = todos)'
         required: false
         default: ''
 permissions:
-  contents: write # só para o branch provas-inep
+  contents: write # só para o branch provas-<banca>
 jobs:
   importar:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install enem certifi cryptography
-      - if: github.event.inputs.modo == 'amostras'
+      - run: pip install enem pymupdf pillow certifi cryptography
+      - name: Importar ${{ github.event.inputs.banca }}
         run: |
-          python scripts/amostras.py
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan amostras-provas && git rm -rq --cached . && git add amostras && git commit -qm amostras && git push -f origin amostras-provas
-          exit 0
-        env:
-          URLS: ${{ github.event.inputs.urls }}
-      - if: github.event.inputs.modo != 'amostras'
-        run: python scripts/importar_inep.py ${{ github.event.inputs.anos }}
+          case "${{ github.event.inputs.banca }}" in
+            enem) python scripts/importar_inep.py ${{ github.event.inputs.anos }} ;;
+            fuvest) python scripts/importar_fuvest.py ${{ github.event.inputs.anos }} ;;
+            *) echo "Banca desconhecida" && exit 1 ;;
+          esac
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-      - name: Gravar no branch provas-inep para revisão
-        if: github.event.inputs.modo != 'amostras'
+      - name: Gravar no branch provas-${{ github.event.inputs.banca }} para revisão
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B provas-inep
-          git add public/inep
+          git checkout -B provas-${{ github.event.inputs.banca }}
+          git add public/inep public/fuvest
           git diff --cached --quiet && echo "Nada novo" && exit 0
-          git commit -m "Provas importadas do INEP: ${{ github.event.inputs.anos || 'todas' }}"
-          git push -f origin provas-inep
+          git commit -m "Provas importadas (${{ github.event.inputs.banca }}): ${{ github.event.inputs.anos || 'todas' }}"
+          git push -f origin provas-${{ github.event.inputs.banca }}

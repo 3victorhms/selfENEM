@@ -20,3 +20,15 @@ describe('simulado', () => {
     expect(r.porArea['matematica']).toEqual({ acertos: 0, total: 1 })
   })
 })
+
+describe('simulado por banca e ano', () => {
+  it('até 2016 o 1º dia do ENEM era Humanas e Natureza', () => {
+    const antiga = [q(1, 'ciencias-humanas'), q(50, 'ciencias-natureza'), q(91, 'linguagens', 'ingles'), q(150, 'matematica')].map((x) => ({ ...x, year: 2015 }))
+    expect(questoesDoDia(antiga, 1, 'ingles').map((x) => x.index)).toEqual([1, 50])
+    expect(questoesDoDia(antiga, 2, 'ingles').map((x) => x.index)).toEqual([91, 150])
+  })
+  it('a 1ª fase da FUVEST é a prova inteira', () => {
+    const fuvest = [q(2, 'matematica'), q(1, 'linguagens'), q(3, 'ciencias-humanas')].map((x) => ({ ...x, year: 2025, prova: 'fuvest-2025' }))
+    expect(questoesDoDia(fuvest, 1, 'espanhol').map((x) => x.index)).toEqual([1, 2, 3])
+  })
+})
