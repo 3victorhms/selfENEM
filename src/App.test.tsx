@@ -136,3 +136,23 @@ describe('Redação', () => {
     expect(JSON.parse(localStorage.getItem('selfenem:v1')!).redacoes['os-desafios-das-mudancas-climaticas-no-brasil'].texto).toContain('enchentes')
   })
 })
+
+describe('Navegação', () => {
+  afterEach(cleanup)
+
+  it('mostra quatro seções, agrupa Questões e Simulados em Praticar e abre o menu da conta', async () => {
+    localStorage.setItem('selfenem:v1', JSON.stringify({ perfil: { nome: 'Ana', dataProva: '2027-11-07', horasSemana: 14, dias: [1, 2, 3, 4, 5], materiasFracas: [], lingua: 'ingles' } }))
+    window.location.hash = '#/simulados'
+    render(<HashRouter><App /></HashRouter>)
+    const menu = (await screen.findAllByRole('navigation', { name: 'Principal' }))[0]
+    expect([...menu.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Início', 'Estudar', 'Praticar', 'Redação'])
+    expect(menu.querySelector('[aria-current="page"]')?.textContent).toBe('Praticar')
+    const sub = screen.getByRole('navigation', { name: 'Praticar' })
+    expect([...sub.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Questões', 'Simulados'])
+    fireEvent.click(screen.getByRole('button', { name: 'Sua conta' }))
+    expect(screen.getByRole('menuitem', { name: /Perfil e rotina/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Escuro/ }))
+    expect(document.documentElement.dataset.tema).toBe('escuro')
+    localStorage.clear(); window.location.hash = ''
+  })
+})
