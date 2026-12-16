@@ -83,6 +83,9 @@ def ler_gabarito(pdf):
                     xs += [w[0]] * len(t)
                 for m in re.finditer(r'(?<![\d])(\d{1,2})\s*-?\s*([A-E*])(?![A-Za-z])', s):
                     pares.append((pg.number, xs[m.start()], int(m.group(1)), m.group(2)))
+    if sum(1 for p in pares if p[2] == 1) == 0 or len({p[2] for p in pares}) < 80:
+        # formato antigo (2010): "RESPOSTA | GRUPO V | K | Q..." com a letra antes do número da versão V
+        pares = [(p, x, n, l) for p, x, l, n in _pares_letra_numero(pdf)]
     inicios = sorted(x for _, x, n, _ in pares if n == 1)
     if not inicios:
         return {}
@@ -95,12 +98,36 @@ def ler_gabarito(pdf):
     return respostas
 
 
+def _pares_letra_numero(pdf):
+    import pymupdf
+    out = []
+    with pymupdf.open(pdf) as doc:
+        for pg in doc:
+            palavras = sorted(pg.get_text('words'), key=lambda w: ((w[1] + w[3]) / 2, w[0]))
+            linhas, atual, y_atual = [], [], None
+            for w in palavras:
+                yc = (w[1] + w[3]) / 2
+                if y_atual is not None and abs(yc - y_atual) > 3:
+                    linhas.append(atual)
+                    atual = []
+                atual.append(w)
+                y_atual = yc
+            if atual:
+                linhas.append(atual)
+            for linha in linhas:
+                ws = sorted(linha, key=lambda w: w[0])
+                for a, b in zip(ws, ws[1:]):
+                    if re.fullmatch(r'[A-E*]', a[4]) and re.fullmatch(r'\d{1,2}', b[4]):
+                        out.append((pg.number, a[0], a[4], int(b[4])))
+    return out
+
+
 # ---------- prova: achar questões e recortar ----------
 
 MARCA = re.compile(r'^\s*\{?\s*(\d{1,2})\s*\}?\s*$')  # número sozinho na linha: "07", "{07}"
 MARCA_COM_TEXTO = re.compile(r'^\s*(\d{2})\s+\S')  # provas antigas: "07 Entrevistado por..."
 MARCA_MISTA = re.compile(r'^\s*\{?\s*(\d{1,2})\s*\}?\s*$|^\s*(\d{2})\s+\S')
-TEXTO_COMUM = re.compile(r'(texto|leia|considere|observe|figura|tabela|gr[aá]fico|tirinha|charge)[^\n]{0,60}quest(?:[õo]es|oes)\s*(\d{1,2})\s*(?:a|e|até|-)\s*(\d{1,2})', re.I)
+TEXTO_COMUM = re.compile(r'(texto|leia|considere|observe|figura|tabela|gr[aá]fico|tirinha|charge)[^\n]{0,60}quest(?:[õo]es|oes)\s*(?:de\s+|das\s+)?(\d{1,2})\s*(?:a|e|até|-)\s*(\d{1,2})', re.I)
 
 
 LIMPA = re.compile(r'[\x00-\x08\x0b-\x1f]')  # alguns PDFs usam caracteres de controle no lugar do espaço
@@ -196,15 +223,16 @@ def analisar(doc, marca=None):
                              key=lambda l: l[0][1])
             if not da_vaga:
                 continue
-            # margem esquerda do texto (sem a numeração de linhas de poemas, que fica fora da margem)
-            esquerda = min((l[0][0] for l in da_vaga if len(l[1].strip()) > 3), default=min(l[0][0] for l in da_vaga))
+            # margem esquerda do texto: um percentil baixo, para ignorar a numeração de linhas de poemas
+            xs = sorted(l[0][0] for l in da_vaga)
+            esquerda = xs[len(xs) // 10]
             for bb, t in da_vaga:
                 m = TEXTO_COMUM.search(t)
                 if m and int(m.group(2)) == esperado:
                     marcas.append(('texto', (int(m.group(2)), int(m.group(3))), vi, bb[1]))
                     continue
                 m = marca.match(t)
-                if m and int(m.group(1) or m.group(2)) == esperado and esquerda - 15 <= bb[0] <= esquerda + 25:
+                if m and int(m.group(1) or m.group(2)) == esperado and esquerda - 20 <= bb[0] <= esquerda + 25:
                     marcas.append(('questao', esperado, vi, bb[1]))
                     esperado += 1
     return marcas, vagas
