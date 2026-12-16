@@ -13,7 +13,6 @@ Grava, no formato do app:
 Roda no GitHub Actions (workflow "Importar provas"). Uso local: python scripts/importar_fuvest.py 2024 2025
 """
 import io, json, os, re, sys, tempfile, unicodedata
-from html.parser import HTMLParser
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -34,45 +33,23 @@ def norm(s):
 
 # ---------- página do ano no acervo ----------
 
-class _Links(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.itens, self.href, self.txt, self.titulo, self.modo = [], None, '', '', False
-
-    def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
-        if tag in ('h1', 'h2', 'h3', 'h4', 'h5', 'strong'):
-            self.modo, self.buf = True, ''
-        if tag == 'a' and (a.get('href') or '').lower().endswith('.pdf'):
-            self.href, self.txt = a['href'], ''
-
-    def handle_endtag(self, tag):
-        if tag in ('h1', 'h2', 'h3', 'h4', 'h5', 'strong') and self.modo:
-            if self.buf.strip():
-                self.titulo = ' '.join(self.buf.split())
-            self.modo = False
-        if tag == 'a' and self.href:
-            self.itens.append((self.titulo, ' '.join(self.txt.split()), self.href))
-            self.href = None
-
-    def handle_data(self, d):
-        if self.modo:
-            self.buf += d
-        if self.href is not None:
-            self.txt += d
-
-
 def links_primeira_fase(html):
-    """(prova da versão V/V1, gabarito) da 1ª fase, ou None."""
-    p = _Links()
-    p.feed(html)
-    fase1 = [(norm(t), h) for sec, t, h in p.itens if 'primeira fase' in norm(sec) or '1a fase' in norm(sec)]
-    provas = [(t, h) for t, h in fase1 if t.startswith('prova') and 'dia' not in t]
-    gabs = [h for t, h in fase1 if t.startswith('gabarito') and 'cor' not in t]
+    """(prova da versão V/V1, gabarito) da 1ª fase, ou None. Os links ficam entre os títulos
+    "Provas e Gabaritos – Primeira Fase" e "... Segunda Fase" da página do ano."""
+    baixo = html.lower()
+    i = baixo.find('primeira fase')
+    if i < 0:
+        return None
+    j = baixo.find('segunda fase', i)
+    trecho = html[i:j if j > 0 else i + 8000]
+    links = [(norm(re.sub(r'<[^>]+>', '', t)).strip(), h)
+             for h, t in re.findall(r'<a[^>]+href="([^"]+\.pdf)"[^>]*>(.*?)</a>', trecho, re.S)]
+    provas = [(t, h) for t, h in links if t.startswith('prova') and 'dia' not in t]
+    gabs = [h for t, h in links if t.startswith('gabarito') and 'corresp' not in t]
     if not provas or not gabs:
         return None
-    # prefere a versão V / V1 (a do gabarito na primeira coluna)
-    provas.sort(key=lambda th: 0 if re.search(r'\bv1?\b|_v1?\.pdf|tipo_v', th[0] + ' ' + norm(th[1])) else 1)
+    # prefere a versão V / V1 (a primeira coluna do gabarito)
+    provas.sort(key=lambda th: 0 if re.search(r'(\bv1?$)|(_v1?\.pdf$)|(tipo_v\.pdf$)', th[0] + ' ' + norm(th[1])) else 1)
     return provas[0][1], gabs[0]
 
 
