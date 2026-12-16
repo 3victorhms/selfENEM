@@ -1,4 +1,5 @@
 import { MATERIAS, type AreaId } from '../data/matriz'
+import { dadosAutoral, ehProvaAutoral, idProvaAutoral, listarAutorais } from './autorais'
 
 // Questões de provas anteriores do ENEM vindas da API aberta enem.dev (dados públicos, GPL-2.0).
 // O app primeiro procura uma cópia local em /data/questoes/<ano>.json (gerada por
@@ -25,13 +26,15 @@ export interface Questao {
   alternativesIntroduction: string | null
   alternatives: Alternativa[]
   prova?: string // id da prova, quando não é a regular do ano
+  resolucao?: string // correção comentada (simulados autorais)
 }
 
 export interface Prova {
   title: string
   year: number
   id?: string // "2024" ou "2024-reaplicacao"; sem id, é a prova regular do ano (API enem.dev)
-  tipo?: 'regular' | 'reaplicacao'
+  tipo?: 'regular' | 'reaplicacao' | 'autoral'
+  banca?: string // ausente = 'enem'
   arquivo?: string // caminho do JSON das questões, para provas importadas do INEP
 }
 
@@ -61,16 +64,26 @@ export function listarProvas(): Promise<Prova[]> {
     const regulares = await getJSON<Prova[]>(`${base}data/provas.json`).catch(() => getJSON<Prova[]>(`${API}/exams`))
     const inep = await getJSON<Prova[]>(`${base}inep/provas.json`, 0).catch(() => [] as Prova[])
     const ids = new Set(regulares.map(idProva))
-    return [...regulares.map(({ title, year }) => ({ title, year })), ...inep.filter((p) => !ids.has(idProva(p)))]
+    const todas: Prova[] = [...regulares.map(({ title, year }) => ({ title, year })), ...inep.filter((p) => !ids.has(idProva(p)))]
       .sort((a, b) => b.year - a.year || idProva(a).localeCompare(idProva(b)))
+    // Simulados autorais publicados (banco Neon) entram no topo da lista.
+    const autorais = await listarAutorais().catch(() => [])
+    return [
+      ...autorais.filter((s) => s.publicado).map((s): Prova => ({ title: s.titulo, year: s.ano ?? new Date().getFullYear(), id: idProvaAutoral(s.id), tipo: 'autoral', banca: s.banca })),
+      ...todas,
+    ]
   })()
   provas.catch(() => { provas = null })
   return provas
 }
 
+/** Esquece a lista de provas (ex.: depois de publicar um simulado no painel). */
+export function recarregarProvas() { provas = null }
+
 export function questoesDaProva(id: string): Promise<Questao[]> {
   if (!cache.has(id)) {
     const p = (async () => {
+      if (ehProvaAutoral(id)) return (await dadosAutoral(id.slice('autoral-'.length))).questoes
       const prova = (await listarProvas().catch(() => [] as Prova[])).find((x) => idProva(x) === id)
       if (prova?.arquivo) return getJSON<Questao[]>(`${base}${prova.arquivo}`)
       try {

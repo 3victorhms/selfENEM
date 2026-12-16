@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { AREAS, MATERIAS } from '../data/matriz'
 import { setEstado, useEstado, type Perfil as TPerfil } from '../lib/storage'
 import { sairDaConta, useConta, useStatusSync } from '../lib/conta'
+import { ehAdmin } from '../lib/autorais'
 import { fimDo, formatarData, gerarPlano, isoDia, MODOS, type Modo } from '../lib/rotina'
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -170,8 +171,16 @@ export default function Perfil() {
         <p className="conta-linha"><span className="avatar pequeno" aria-hidden="true">{(usuario?.name || usuario?.email || '?')[0].toUpperCase()}</span>
           <span><b>{usuario?.name}</b><br /><small>{usuario?.email}</small></span></p>
         <p className="dica">{{ salvando: 'Salvando seu progresso…', salvo: 'Progresso salvo na sua conta. Entre em outro aparelho e ele estará lá.', erro: 'Não foi possível salvar agora. O progresso fica no aparelho e é enviado quando a internet voltar.', desligado: 'Sincronização desligada.' }[status]}</p>
+        <LinkAdmin />
         <button className="botao-secundario" onClick={() => sairDaConta()}>Sair da conta</button>
       </div>
     </section>
   )
+}
+
+/** Atalho para o painel, visível só para a conta administradora. */
+function LinkAdmin() {
+  const [admin, setAdmin] = useState(false)
+  useEffect(() => { ehAdmin().then(setAdmin).catch(() => {}) }, [])
+  return admin ? <p><Link to="/admin">Abrir o painel do administrador</Link></p> : null
 }

@@ -17,6 +17,7 @@ import Simulados from './pages/Simulados'
 import Escrever from './pages/Escrever'
 import Exercicios from './pages/Exercicios'
 import Perfil from './pages/Perfil'
+import Admin from './pages/Admin'
 
 export default function App() {
   const { perfil, tema } = useEstado()
@@ -89,6 +90,7 @@ export default function App() {
           <Route path="/matriz" element={<Navigate to="/estudar" />} />
           <Route path="/praticar" element={<Navigate to="/questoes" />} />
           <Route path="/perfil" element={<Perfil />} />
+          <Route path="/admin" element={<Admin />} />
         </Routes>
         </div>
       </main>
