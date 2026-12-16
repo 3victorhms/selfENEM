@@ -199,11 +199,22 @@ def imagem(caminho, pasta_img, id_prova):
         origem = pasta_img / origem.name
     if not origem.exists():
         origem = pasta_img / Path(caminho).name
-    destino = SAIDA / 'img' / id_prova / origem.name
+    nome = origem.stem + '.webp'
+    destino = SAIDA / 'img' / id_prova / nome
     destino.parent.mkdir(parents=True, exist_ok=True)
     if origem.exists():
-        shutil.copy(origem, destino)
-    return f'{SITE}inep/img/{id_prova}/{origem.name}'
+        para_webp(origem, destino)
+    return f'{SITE}inep/img/{id_prova}/{nome}'
+
+
+def para_webp(origem, destino, largura_max=1100):
+    """Grava a imagem em WebP com no máximo largura_max px: os PNGs do extrator chegam a 2 MB cada."""
+    from PIL import Image
+    with Image.open(origem) as im:
+        im = im.convert('RGBA' if 'A' in im.getbands() else 'RGB')
+        if im.width > largura_max:
+            im = im.resize((largura_max, round(im.height * largura_max / im.width)), Image.LANCZOS)
+        im.save(destino, 'WEBP', quality=72, method=6)
 
 
 def juntar(trechos):
@@ -291,15 +302,19 @@ def importar_dia(cadernos, ano, id_prova, dia):
 
 def importar(ano, tipo, cadernos):
     id_prova = str(ano) if tipo == 'regular' else f'{ano}-{tipo}'
-    todas = []
+    todas, faltou = [], []
     for dia in (1, 2):
-        todas += importar_dia(cadernos, ano, id_prova, dia)
+        qs = importar_dia(cadernos, ano, id_prova, dia)
+        todas += qs
+        if not qs:
+            faltou.append(dia)
     if len(todas) < 60:
         print(f'{id_prova}: só {len(todas)} questões, não entra')
         return None
     (SAIDA / 'questoes').mkdir(parents=True, exist_ok=True)
     (SAIDA / 'questoes' / f'{id_prova}.json').write_text(json.dumps(todas, ensure_ascii=False), encoding='utf-8')
-    return {'title': f'ENEM {ano}{TITULOS.get(tipo, "")}', 'year': ano, 'id': id_prova, 'banca': 'enem', 'tipo': tipo,
+    so = f' (só {3 - faltou[0]}º dia)' if faltou else ''
+    return {'title': f'ENEM {ano}{TITULOS.get(tipo, "")}{so}', 'year': ano, 'id': id_prova, 'banca': 'enem', 'tipo': tipo,
             'arquivo': f'inep/questoes/{id_prova}.json', 'fonte': PAGINA.format(a=ano)}
 
 
