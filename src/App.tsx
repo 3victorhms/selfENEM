@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { setEstado, useEstado, type Tema } from './lib/storage'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useEstado } from './lib/storage'
 import { useAviso } from './lib/aviso'
 import { atualizarConta, useConta } from './lib/conta'
 import Entrar from './pages/Entrar'
 import Icone from './components/Icone'
+import { MenuConta, MenuPrincipal, SubNav } from './components/Navegacao'
+import { SECOES, secaoDe } from './lib/secoes'
 import Inicio from './pages/Inicio'
 import Rotina from './pages/Rotina'
 import Estudar from './pages/Estudar'
@@ -15,35 +17,7 @@ import Simulados from './pages/Simulados'
 import Escrever from './pages/Escrever'
 import Exercicios from './pages/Exercicios'
 import Perfil from './pages/Perfil'
-
-const PROXIMO: Record<Tema, Tema> = { sistema: 'escuro', escuro: 'claro', claro: 'sistema' }
-const TEMA: Record<Tema, { nome: string; icone: string }> = {
-  sistema: { nome: 'Tema do aparelho', icone: 'auto' },
-  escuro: { nome: 'Modo escuro', icone: 'lua' },
-  claro: { nome: 'Modo claro', icone: 'sol' },
-}
-const ABAS = [
-  { to: '/', nome: 'Início', icone: 'inicio' },
-  { to: '/rotina', nome: 'Rotina', icone: 'rotina' },
-  { to: '/estudar', nome: 'Estudar', icone: 'estudar' },
-  { to: '/questoes', nome: 'Questões', icone: 'questoes' },
-  { to: '/simulados', nome: 'Simulados', icone: 'relogio' },
-  { to: '/redacao', nome: 'Redação', icone: 'redacao' },
-  { to: '/perfil', nome: 'Perfil', icone: 'perfil' },
-]
-
-function Abas() {
-  return (
-    <>
-      {ABAS.map((a) => (
-        <NavLink key={a.to} to={a.to} end={a.to === '/'}>
-          <Icone nome={a.icone} tamanho={20} />
-          <span>{a.nome}</span>
-        </NavLink>
-      ))}
-    </>
-  )
-}
+import Admin from './pages/Admin'
 
 export default function App() {
   const { perfil, tema } = useEstado()
@@ -55,11 +29,13 @@ export default function App() {
 
   // Transição entre páginas: a nova página entra deslizando do lado para onde o aluno foi no menu
   // (mais à direita no menu entra pela direita; voltar entra pela esquerda; abrir um tópico "aprofunda").
+  // Entre abas de uma mesma seção, a ordem das abas decide o lado.
   const materia = new URLSearchParams(local.search).get('materia') ?? ''
   const chave = `${local.pathname}|${materia}`
   const profundidade = local.pathname.split('/').filter(Boolean).length + (materia ? 0.5 : 0)
-  const ordem = ABAS.findIndex((a) => a.to !== '/' && local.pathname.startsWith(a.to))
-  const atual = { chave, ordem: ordem === -1 ? 0 : ordem, profundidade }
+  const secao = secaoDe(local.pathname)
+  const ordem = secao ? SECOES.indexOf(secao) * 10 + Math.max(0, secao.paginas.findIndex((p) => p.to === local.pathname)) : SECOES.length * 10
+  const atual = { chave, ordem, profundidade }
   const anterior = useRef(atual)
   const direcao = useRef('entrar')
   if (anterior.current.chave !== chave) {
@@ -93,14 +69,12 @@ export default function App() {
       <header className="topo">
         <div className="topo-dentro">
           <span className="marca"><span className="marca-sinal" aria-hidden="true" />selfENEM</span>
-          <nav className="menu" aria-label="Principal"><Abas /></nav>
-          <button className="botao-icone" onClick={() => setEstado((e) => ({ ...e, tema: PROXIMO[e.tema] }))}
-            title={`${TEMA[tema].nome}. Clique para trocar.`} aria-label={`${TEMA[tema].nome}. Trocar tema`}>
-            <Icone nome={TEMA[tema].icone} />
-          </button>
+          <nav className="menu" aria-label="Principal"><MenuPrincipal /></nav>
+          <MenuConta />
         </div>
       </header>
       <main id="conteudo">
+        <SubNav />
         <div key={chave} className={`pagina pagina-${direcao.current}`}>
         <Routes location={local}>
           <Route path="/" element={exigePerfil(<Inicio />)} />
@@ -114,11 +88,13 @@ export default function App() {
           <Route path="/questoes" element={<Exercicios />} />
           <Route path="/exercicios" element={<Navigate to={`/questoes${local.search}`} />} />
           <Route path="/matriz" element={<Navigate to="/estudar" />} />
+          <Route path="/praticar" element={<Navigate to="/questoes" />} />
           <Route path="/perfil" element={<Perfil />} />
+          <Route path="/admin" element={<Admin />} />
         </Routes>
         </div>
       </main>
-      <nav className="abas" aria-label="Principal"><Abas /></nav>
+      <nav className="abas" aria-label="Principal"><MenuPrincipal /></nav>
       {aviso && (
         <div key={aviso.id} className={`aviso ${aviso.destaque ? 'destaque' : ''}`} role="status">
           <Icone nome="check" tamanho={18} /> {aviso.texto}

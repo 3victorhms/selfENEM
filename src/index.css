@@ -84,15 +84,39 @@ input, select, textarea { background: var(--superficie); border: 1px solid var(-
 .menu a.active { color: var(--acao); background: var(--acao-suave); }
 main { max-width: 1180px; margin: 0 auto; padding: 22px 18px 100px; }
 .abas { position: fixed; inset: auto 0 0 0; z-index: 6; display: flex; background: var(--superficie); border-top: 1px solid var(--linha); padding-bottom: env(safe-area-inset-bottom); }
-.abas a { flex: 1; flex-direction: column; gap: 3px; padding: 9px 2px 10px; font-size: .72rem; }
+.abas a { flex: 1; flex-direction: column; gap: 4px; padding: 8px 2px 10px; font-size: .74rem; }
+.abas a .icone { width: 52px; height: 30px; padding: 5px 0; border-radius: 99px; transition: background .2s ease; }
 .abas a.active { color: var(--acao); }
-@media (min-width: 900px) {
+.abas a.active .icone { background: var(--acao-suave); }
+@media (min-width: 720px) {
   .menu { display: flex; gap: 4px; margin-right: auto; }
   .marca { margin-right: 0; }
   .abas { display: none; }
-  main { padding: 30px 24px 56px; }
+  main { padding: 26px 24px 56px; }
 }
-.modo-foco .menu, .modo-foco .abas { display: none; }
+.modo-foco .menu, .modo-foco .abas, .modo-foco .subnav { display: none; }
+
+/* Abas internas de uma seção (Hoje | Rotina da semana, Questões | Simulados...) */
+.subnav { display: flex; gap: 22px; margin: -4px 0 22px; border-bottom: 1px solid var(--linha); overflow-x: auto; scrollbar-width: none; }
+.subnav a { flex: none; padding: 6px 0 11px; color: var(--suave); text-decoration: none; font-weight: 600; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
+.subnav a:hover { color: var(--texto); }
+.subnav a.active { color: var(--texto); border-bottom-color: var(--acao); }
+
+/* Conta: botão com a inicial e o painel que abre abaixo dele */
+.conta-menu { position: relative; }
+.conta-botao { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--linha); background: var(--acao-suave); color: var(--acao); font-weight: 800; font-size: 1rem; }
+.conta-botao:hover, .conta-botao[aria-expanded="true"], .conta-botao.ativo { border-color: var(--acao); }
+.conta-painel { position: absolute; right: 0; top: calc(100% + 8px); width: 260px; padding: 8px; background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio); box-shadow: 0 12px 32px -12px color-mix(in srgb, var(--texto) 30%, transparent); display: grid; gap: 2px; animation: painel-abrir .16s ease-out; transform-origin: top right; }
+.conta-quem { display: grid; padding: 8px 10px 10px; border-bottom: 1px solid var(--linha); margin-bottom: 4px; }
+.conta-quem small { color: var(--suave); overflow: hidden; text-overflow: ellipsis; }
+.conta-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: none; border-radius: 10px; background: none; color: var(--texto); text-decoration: none; font: inherit; font-weight: 600; text-align: left; min-height: 40px; }
+.conta-item:hover { background: var(--superficie-2); }
+.conta-item .icone { color: var(--suave); }
+.conta-tema { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; margin: 4px 0; background: var(--superficie-2); border-radius: 11px; }
+.conta-tema button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: none; background: none; border-radius: 8px; color: var(--suave); font-size: .78rem; font-weight: 600; }
+.conta-tema button[aria-pressed="true"] { background: var(--superficie); color: var(--texto); box-shadow: 0 1px 2px color-mix(in srgb, var(--texto) 15%, transparent); }
+@keyframes painel-abrir { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .conta-painel { animation: none; } }
 
 /* Selo de ícone colorido */
 .selo-icone { flex: none; display: inline-grid; place-items: center; border-radius: 11px; color: var(--cor); background: color-mix(in srgb, var(--cor) 13%, transparent); }
@@ -316,7 +340,7 @@ mark { background: color-mix(in srgb, var(--certo) 22%, transparent); color: inh
   @page { margin: 16mm 14mm; }
   :root { --texto: #000; --suave: #444; color-scheme: light; }
   body { background: #fff; color: #000; font-size: 11pt; }
-  .topo, .abas, .aviso, main > section > *:not(.impressao) { display: none !important; }
+  .topo, .abas, .subnav, .aviso, main > section > *:not(.impressao) { display: none !important; }
   main { padding: 0; max-width: none; }
   .impressao { display: block; }
   .imp-topo { border-bottom: 2px solid #000; margin-bottom: 14px; }
@@ -562,3 +586,18 @@ button.link { border: none; background: none; color: var(--acao); font-weight: 6
   .simulado-barra .botao-primario { padding: 10px 14px; }
   .cronometro { font-size: 1.2rem; }
 }
+
+/* Painel do administrador */
+.admin-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.admin-lista li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--linha); }
+.admin-lista li:first-child { border-top: 0; }
+.admin-status { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--superficie-2); color: var(--suave); }
+.admin-status.publicado { background: color-mix(in srgb, var(--certo) 15%, transparent); color: var(--certo); }
+.admin-previa { display: grid; gap: 8px; }
+.admin-numeros { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-numeros li { background: var(--superficie-2); border-radius: 10px; padding: 6px 10px; font-size: .85rem; }
+.admin-numeros b { margin-right: 6px; }
+.botao-texto.perigo { color: var(--errado); }
+.resolucao-comentada { border-left: 3px solid var(--certo); padding-left: 10px; }
+.proposta-redacao .texto-motivador { margin: 10px 0; }
+.proposta-redacao .texto-motivador small { display: block; text-align: right; color: var(--suave); }

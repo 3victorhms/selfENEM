@@ -10,6 +10,7 @@ import { isoDia } from '../lib/rotina'
 import { avisar } from '../lib/aviso'
 import Icone from '../components/Icone'
 import { ComandoMarcado } from './Exercicios'
+import { dadosAutoral, ehProvaAutoral, type PropostaRedacao } from '../lib/autorais'
 
 const nomeArea = (id: string) => areaDe(id as never).nome.split(',')[0].replace(' e suas Tecnologias', '')
 
@@ -112,7 +113,7 @@ function Escolher() {
     <div className="cartao formulario">
       <h2>Novo simulado</h2>
       <SeletorBanca valor={banca} aoMudar={(id) => { setBanca(id); setDia(1); setErro('') }} />
-      <p className="dica">Uma prova real {banca === 'enem' ? 'do ENEM' : `da ${b.nome}`} com cronômetro de {horas}. Você só vê o gabarito quando entregar, como no dia da prova.</p>
+      <p className="dica">{banca === 'enem' ? 'Uma prova do ENEM, ou um simulado autoral do selfENEM,' : `Uma prova real da ${b.nome}`} com cronômetro de {horas}. Você só vê o gabarito quando entregar, como no dia da prova.</p>
       {erro && <p className="erro">{erro}</p>}
       <label>Prova
         <select value={prova} onChange={(e) => { setProva(e.target.value); setErro('') }} disabled={!daBanca}>
@@ -136,7 +137,7 @@ function Escolher() {
         <button className="botao-primario" disabled={!escolhida || carregando} onClick={comecar}>
           <Icone nome="relogio" tamanho={18} /> {carregando ? 'Preparando…' : `Começar simulado de ${horas}`}
         </button>
-        {escolhida && <a className="botao-secundario" href={escolhida.fonte ?? b.paginaDoAno(escolhida.year)} target="_blank" rel="noreferrer"><Icone nome="pdf" tamanho={18} /> PDF original no site {banca === 'enem' ? 'do INEP' : `da ${b.nome}`}</a>}
+        {escolhida && escolhida.tipo !== 'autoral' && <a className="botao-secundario" href={escolhida.fonte ?? b.paginaDoAno(escolhida.year)} target="_blank" rel="noreferrer"><Icone nome="pdf" tamanho={18} /> PDF original no site {banca === 'enem' ? 'do INEP' : `da ${b.nome}`}</a>}
       </div>
       <details className="acervo">
         <summary>Todas as provas em PDF ({b.nome})</summary>
@@ -249,6 +250,7 @@ function Prova({ atual, lingua, aoEntregar }: { atual: SimuladoAtual; lingua: st
           </article>
         )
       })}
+      {atual.dia === 1 && ehProvaAutoral(atual.prova) && <RedacaoDoSimulado prova={atual.prova} />}
       {qs && <button className="botao-primario largo" onClick={() => setConfirmar(true)}>Entregar simulado</button>}
     </section>
   )
@@ -271,5 +273,26 @@ function Resultado({ r }: { r: ResultadoSimulado }) {
       })}
       <p><Link to={`/questoes?prova=${r.prova}`}>Refazer as questões desta prova com correção comentada</Link></p>
     </div>
+  )
+}
+
+/** Proposta de redação dos simulados autorais (1º dia). */
+function RedacaoDoSimulado({ prova }: { prova: string }) {
+  const [r, setR] = useState<PropostaRedacao | null>(null)
+  useEffect(() => { dadosAutoral(prova.slice('autoral-'.length)).then((p) => setR(p.redacao ?? null)).catch(() => {}) }, [prova])
+  if (!r) return null
+  return (
+    <article className="cartao proposta-redacao">
+      <header className="questao-topo"><span>Proposta de redação</span></header>
+      {r.textos.map((t) => (
+        <div key={t.titulo} className="texto-motivador">
+          <b>{t.titulo}</b>
+          <p>{t.texto}</p>
+          <small>{t.fonte}</small>
+        </div>
+      ))}
+      {r.instrucoes.map((i) => <p key={i}><b>{i}</b></p>)}
+      <p className="dica">Escreva à mão, em até 30 linhas, dentro do tempo da prova. Depois, você pode passar o texto a limpo na aba Redação.</p>
+    </article>
   )
 }
