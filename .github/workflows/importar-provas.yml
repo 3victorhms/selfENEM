@@ -40,7 +40,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B provas-${{ github.event.inputs.banca }}
-          git add public/inep public/fuvest
+          git add -A public
           git diff --cached --quiet && echo "Nada novo" && exit 0
           git commit -m "Provas importadas (${{ github.event.inputs.banca }}): ${{ github.event.inputs.anos || 'todas' }}"
           git push -f origin provas-${{ github.event.inputs.banca }}
