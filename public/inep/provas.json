@@ -1,0 +1,209 @@
+[
+ {
+  "title": "ENEM 2026",
+  "year": 2026,
+  "id": "2026",
+  "banca": "enem",
+  "tipo": "regular",
+  "arquivo": "inep/questoes/2026.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2026"
+ },
+ {
+  "title": "ENEM 2025",
+  "year": 2025,
+  "id": "2025",
+  "banca": "enem",
+  "tipo": "regular",
+  "arquivo": "inep/questoes/2025.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2025"
+ },
+ {
+  "title": "ENEM 2025 (reaplicação/PPL)",
+  "year": 2025,
+  "id": "2025-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2025-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2025"
+ },
+ {
+  "title": "ENEM 2025 (aplicação regional)",
+  "year": 2025,
+  "id": "2025-regional",
+  "banca": "enem",
+  "tipo": "regional",
+  "arquivo": "inep/questoes/2025-regional.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2025"
+ },
+ {
+  "title": "ENEM 2024",
+  "year": 2024,
+  "id": "2024",
+  "banca": "enem",
+  "tipo": "regular",
+  "arquivo": "inep/questoes/2024.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2024"
+ },
+ {
+  "title": "ENEM 2024 (reaplicação/PPL)",
+  "year": 2024,
+  "id": "2024-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2024-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2024"
+ },
+ {
+  "title": "ENEM 2023 (reaplicação/PPL)",
+  "year": 2023,
+  "id": "2023-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2023-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2023"
+ },
+ {
+  "title": "ENEM 2022 (digital)",
+  "year": 2022,
+  "id": "2022-digital",
+  "banca": "enem",
+  "tipo": "digital",
+  "arquivo": "inep/questoes/2022-digital.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2022"
+ },
+ {
+  "title": "ENEM 2022 (reaplicação/PPL)",
+  "year": 2022,
+  "id": "2022-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2022-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2022"
+ },
+ {
+  "title": "ENEM 2021 (digital)",
+  "year": 2021,
+  "id": "2021-digital",
+  "banca": "enem",
+  "tipo": "digital",
+  "arquivo": "inep/questoes/2021-digital.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2021"
+ },
+ {
+  "title": "ENEM 2021 (reaplicação/PPL)",
+  "year": 2021,
+  "id": "2021-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2021-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2021"
+ },
+ {
+  "title": "ENEM 2020 (digital)",
+  "year": 2020,
+  "id": "2020-digital",
+  "banca": "enem",
+  "tipo": "digital",
+  "arquivo": "inep/questoes/2020-digital.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2020"
+ },
+ {
+  "title": "ENEM 2020 (reaplicação/PPL)",
+  "year": 2020,
+  "id": "2020-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2020-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2020"
+ },
+ {
+  "title": "ENEM 2019 (reaplicação/PPL)",
+  "year": 2019,
+  "id": "2019-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2019-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2019"
+ },
+ {
+  "title": "ENEM 2018 (reaplicação/PPL)",
+  "year": 2018,
+  "id": "2018-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2018-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2018"
+ },
+ {
+  "title": "ENEM 2017 (reaplicação/PPL)",
+  "year": 2017,
+  "id": "2017-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2017-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2017"
+ },
+ {
+  "title": "ENEM 2016 (reaplicação/PPL)",
+  "year": 2016,
+  "id": "2016-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2016-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2016"
+ },
+ {
+  "title": "ENEM 2016 (2ª aplicação)",
+  "year": 2016,
+  "id": "2016-segunda-aplicacao",
+  "banca": "enem",
+  "tipo": "segunda-aplicacao",
+  "arquivo": "inep/questoes/2016-segunda-aplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2016"
+ },
+ {
+  "title": "ENEM 2015 (reaplicação/PPL)",
+  "year": 2015,
+  "id": "2015-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2015-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2015"
+ },
+ {
+  "title": "ENEM 2014 (reaplicação/PPL) (só 1º dia)",
+  "year": 2014,
+  "id": "2014-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2014-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2014"
+ },
+ {
+  "title": "ENEM 2014 (3ª aplicação) (só 1º dia)",
+  "year": 2014,
+  "id": "2014-terceira-aplicacao",
+  "banca": "enem",
+  "tipo": "terceira-aplicacao",
+  "arquivo": "inep/questoes/2014-terceira-aplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2014"
+ },
+ {
+  "title": "ENEM 2013 (reaplicação/PPL) (só 1º dia)",
+  "year": 2013,
+  "id": "2013-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2013-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2013"
+ },
+ {
+  "title": "ENEM 2012 (reaplicação/PPL) (só 1º dia)",
+  "year": 2012,
+  "id": "2012-reaplicacao",
+  "banca": "enem",
+  "tipo": "reaplicacao",
+  "arquivo": "inep/questoes/2012-reaplicacao.json",
+  "fonte": "https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/2012"
+ }
+]
