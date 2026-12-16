@@ -205,11 +205,11 @@ def _faixas(pg, linhas):
     return vagas
 
 
-def analisar(doc, marca=None):
+def analisar(doc, marca=None, margem='pct'):
     """Marcadores ('questao' ou 'texto', número(s), índice da vaga, y) e as vagas de todas as páginas
     na ordem de leitura: [(página, (x0, y0, x1, y1))]."""
     if marca is None:  # tenta os dois estilos de numeração e fica com o que acha mais questões
-        tentativas = [analisar(doc, m) for m in (MARCA, MARCA_COM_TEXTO, MARCA_MISTA)]
+        tentativas = [analisar(doc, m, g) for m in (MARCA, MARCA_COM_TEXTO, MARCA_MISTA) for g in ('pct', 'min')]
         return max(tentativas, key=lambda r: sum(1 for m in r[0] if m[0] == 'questao'))
     moveis = _moveis(doc)
     marcas, vagas, esperado = [], [], 1
@@ -224,8 +224,10 @@ def analisar(doc, marca=None):
             if not da_vaga:
                 continue
             # margem esquerda do texto: um percentil baixo, para ignorar a numeração de linhas de poemas
+            # (ou o menor x das linhas com texto, conforme a diagramação; as duas formas são tentadas)
             xs = sorted(l[0][0] for l in da_vaga)
-            esquerda = xs[len(xs) // 10]
+            esquerda = xs[len(xs) // 10] if margem == 'pct' else min(
+                (l[0][0] for l in da_vaga if len(l[1].strip()) > 3), default=xs[0])
             for bb, t in da_vaga:
                 m = TEXTO_COMUM.search(t)
                 if m and int(m.group(2)) == esperado:
