@@ -5,6 +5,14 @@ name: Importar provas do INEP
 on:
   workflow_dispatch:
     inputs:
+      modo:
+        description: 'amostras (temporário) ou importar'
+        required: false
+        default: 'importar'
+      urls:
+        description: 'URLs de PDFs de amostra'
+        required: false
+        default: ''
       anos:
         description: 'Anos separados por espaço (vazio = 2010 a 2026)'
         required: false
@@ -20,10 +28,21 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install enem certifi cryptography
-      - run: python scripts/importar_inep.py ${{ github.event.inputs.anos }}
+      - if: github.event.inputs.modo == 'amostras'
+        run: |
+          python scripts/amostras.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan amostras-provas && git rm -rq --cached . && git add amostras && git commit -qm amostras && git push -f origin amostras-provas
+          exit 0
+        env:
+          URLS: ${{ github.event.inputs.urls }}
+      - if: github.event.inputs.modo != 'amostras'
+        run: python scripts/importar_inep.py ${{ github.event.inputs.anos }}
         env:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
       - name: Gravar no branch provas-inep para revisão
+        if: github.event.inputs.modo != 'amostras'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
