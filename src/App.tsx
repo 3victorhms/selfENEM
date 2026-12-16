@@ -15,6 +15,7 @@ import Simulados from './pages/Simulados'
 import Escrever from './pages/Escrever'
 import Exercicios from './pages/Exercicios'
 import Perfil from './pages/Perfil'
+import Admin from './pages/Admin'
 
 const PROXIMO: Record<Tema, Tema> = { sistema: 'escuro', escuro: 'claro', claro: 'sistema' }
 const TEMA: Record<Tema, { nome: string; icone: string }> = {
@@ -115,6 +116,7 @@ export default function App() {
           <Route path="/exercicios" element={<Navigate to={`/questoes${local.search}`} />} />
           <Route path="/matriz" element={<Navigate to="/estudar" />} />
           <Route path="/perfil" element={<Perfil />} />
+          <Route path="/admin" element={<Admin />} />
         </Routes>
         </div>
       </main>

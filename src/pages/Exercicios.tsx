@@ -241,11 +241,12 @@ export default function Exercicios() {
               <div className={`retorno ${acertou ? 'ok' : 'nok'}`}>
                 <h3>{acertou ? `Isso! A resposta é ${q.correctAlternative}.` : `Você marcou ${marcada}. A resposta é ${q.correctAlternative}.`}</h3>
                 {!acertou && correta?.text && <p>Alternativa correta: <span className="realce-certo">{correta.text}</span></p>}
-                {!acertou && (
+                {q.resolucao && <p className="resolucao-comentada"><b>Correção comentada:</b> {q.resolucao}</p>}
+                {!acertou && !q.resolucao && (
                   <p>Para revisar: releia o comando marcado em amarelo, volte ao trecho do texto que ele cita e veja por que a alternativa {marcada} não responde exatamente ao que foi pedido.</p>
                 )}
                 <div className="acoes">
-                  <a href={buscaYoutube(`ENEM ${q.year} questão ${q.index} resolução`, '')} target="_blank" rel="noreferrer">Ver resolução em vídeo</a>
+                  {!q.resolucao && <a href={buscaYoutube(`ENEM ${q.year} questão ${q.index} resolução`, '')} target="_blank" rel="noreferrer">Ver resolução em vídeo</a>}
                   {tps.map((t) => <Link key={t.id} to={`/estudar/${t.id}`}>Revisar {t.nome}</Link>)}
                 </div>
               </div>
