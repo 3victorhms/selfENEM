@@ -1,4 +1,5 @@
 import { MATERIAS, type AreaId } from '../data/matriz'
+import { BANCAS, bancaPorId, type Parte } from '../data/bancas'
 import { dadosAutoral, ehProvaAutoral, idProvaAutoral, listarAutorais } from './autorais'
 
 // Questões de provas anteriores do ENEM vindas da API aberta enem.dev (dados públicos, GPL-2.0).
@@ -26,19 +27,51 @@ export interface Questao {
   alternativesIntroduction: string | null
   alternatives: Alternativa[]
   prova?: string // id da prova, quando não é a regular do ano
+  texto?: string // texto extraído de questões que vêm como imagem (FUVEST), para classificar e para leitores de tela
   resolucao?: string // correção comentada (simulados autorais)
 }
 
 export interface Prova {
   title: string
   year: number
-  id?: string // "2024" ou "2024-reaplicacao"; sem id, é a prova regular do ano (API enem.dev)
-  tipo?: 'regular' | 'reaplicacao' | 'autoral'
-  banca?: string // ausente = 'enem'
-  arquivo?: string // caminho do JSON das questões, para provas importadas do INEP
+  id?: string // "2024", "2015-reaplicacao", "fuvest-2025"; sem id, é a prova regular do ENEM no ano (API enem.dev)
+  banca?: string // id em src/data/bancas.ts; sem banca, é 'enem'
+  tipo?: string // regular, reaplicacao, segunda-aplicacao, digital, 1-fase... (nomes em Banca.tipos)
+  arquivo?: string // caminho do JSON das questões, para provas importadas dos PDFs oficiais
+  fonte?: string // página oficial com os PDFs
 }
 
 export const idProva = (p: Prova) => p.id ?? String(p.year)
+export const bancaDe = (p: Prova) => p.banca ?? 'enem'
+
+/** Banca de uma prova pelo id: provas de outras bancas têm o id começando pela banca ("fuvest-2025"). */
+export function bancaDoId(id: string): string {
+  return BANCAS.find((b) => b.id !== 'enem' && id.startsWith(`${b.id}-`))?.id ?? 'enem'
+}
+
+/** Origem de uma questão para mostrar ao aluno: "ENEM 2015 reaplicação", "FUVEST 2025". */
+export function origemDaQuestao(q: Questao): string {
+  const id = q.prova ?? String(q.year)
+  if (ehProvaAutoral(id)) return 'Simulado autoral selfENEM'
+  const banca = bancaPorId(bancaDoId(id))
+  const tipo = id.replace(/^.*?\d{4}-?/, '')
+  const rotulo = tipo ? banca.tipos[tipo] ?? '' : ''
+  return `${banca.nome} ${q.year}${rotulo ? ' ' + rotulo : ''}`
+}
+
+/** Partes do simulado (dias, fase) de uma prova, conforme a banca e o ano. */
+export function partesDaProva(id: string, ano: number): Parte[] {
+  return bancaPorId(bancaDoId(id)).partes(ano)
+}
+
+/** Nome curto para chips e listas: "2015", "2015 reaplicação". */
+export function rotuloProva(p: Prova): string {
+  const tipo = p.tipo ? bancaPorId(p.banca).tipos[p.tipo] ?? p.tipo : ''
+  return `${p.year}${tipo ? ' ' + tipo : ''}`
+}
+
+/** Listas de provas importadas dos PDFs oficiais, uma por pasta (veja src/data/bancas.ts). */
+const ARQUIVOS_DE_PROVAS = ['inep/provas.json', 'fuvest/provas.json']
 
 const base = import.meta.env.BASE_URL
 const cache = new Map<string, Promise<Questao[]>>()
@@ -58,13 +91,15 @@ async function getJSON<T>(url: string, tentativas = 4): Promise<T> {
 
 let provas: Promise<Prova[]> | null = null
 
-/** Provas regulares (enem.dev) mais as importadas dos PDFs do INEP (anos novos e reaplicações). */
+/** Provas regulares do ENEM (enem.dev) mais as importadas dos PDFs oficiais (INEP, FUVEST...), de todas as bancas. */
 export function listarProvas(): Promise<Prova[]> {
   provas ??= (async () => {
     const regulares = await getJSON<Prova[]>(`${base}data/provas.json`).catch(() => getJSON<Prova[]>(`${API}/exams`))
-    const inep = await getJSON<Prova[]>(`${base}inep/provas.json`, 0).catch(() => [] as Prova[])
+    const importadas = (await Promise.all(
+      ARQUIVOS_DE_PROVAS.map((a) => getJSON<Prova[]>(`${base}${a}`, 0).catch(() => [] as Prova[])),
+    )).flat()
     const ids = new Set(regulares.map(idProva))
-    const todas: Prova[] = [...regulares.map(({ title, year }) => ({ title, year })), ...inep.filter((p) => !ids.has(idProva(p)))]
+    const todas: Prova[] = [...regulares.map(({ title, year }): Prova => ({ title, year, banca: 'enem', tipo: 'regular' })), ...importadas.filter((p) => !ids.has(idProva(p)))]
       .sort((a, b) => b.year - a.year || idProva(a).localeCompare(idProva(b)))
     // Simulados autorais publicados (banco Neon) entram no topo da lista.
     const autorais = await listarAutorais().catch(() => [])
@@ -85,7 +120,7 @@ export function questoesDaProva(id: string): Promise<Questao[]> {
     const p = (async () => {
       if (ehProvaAutoral(id)) return (await dadosAutoral(id.slice('autoral-'.length))).questoes
       const prova = (await listarProvas().catch(() => [] as Prova[])).find((x) => idProva(x) === id)
-      if (prova?.arquivo) return getJSON<Questao[]>(`${base}${prova.arquivo}`)
+      if (prova?.arquivo) return (await getJSON<Questao[]>(`${base}${prova.arquivo}`)).map(comArea)
       try {
         return await getJSON<Questao[]>(`${base}data/questoes/${id}.json`)
       } catch {
@@ -116,6 +151,27 @@ export async function baixarDaApi(ano: number, fetchJSON = getJSON): Promise<Que
   return todas
 }
 
+/** Área por palavras-chave, para provas (como a FUVEST) que misturam as matérias sem ordem fixa. */
+export function inferirArea(q: Questao): AreaId {
+  const texto = normalizar([q.texto, q.context, q.alternativesIntroduction, ...q.alternatives.map((a) => a.text)].filter(Boolean).join(' '))
+  const pontos = new Map<AreaId, number>()
+  for (const m of MATERIAS) {
+    if (m.id === 'lingua-estrangeira') continue
+    for (const tp of m.topicos) {
+      for (const p of tp.palavras) {
+        const pn = normalizar(p)
+        if (pn.length < 4) continue
+        const n = texto.split(pn).length - 1
+        if (n) pontos.set(m.area, (pontos.get(m.area) ?? 0) + n)
+      }
+    }
+  }
+  // sem pistas, o mais comum é ser questão de interpretação de texto
+  return [...pontos].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'linguagens'
+}
+
+const comArea = (q: Questao): Questao => (q.discipline ? q : { ...q, discipline: inferirArea(q) })
+
 function normalizar(s: string): string {
   return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 }
@@ -123,7 +179,7 @@ function normalizar(s: string): string {
 /** Liga uma questão aos tópicos da matriz por palavras-chave, dentro da área da questão. */
 export function topicosDaQuestao(q: Questao): string[] {
   const texto = normalizar(
-    [q.context, q.alternativesIntroduction, ...q.alternatives.map((a) => a.text)].filter(Boolean).join(' '),
+    [q.texto, q.context, q.alternativesIntroduction, ...q.alternatives.map((a) => a.text)].filter(Boolean).join(' '),
   )
   const materias = MATERIAS.filter((m) => m.area === q.discipline)
   if (q.language) return ['le-interpretacao']

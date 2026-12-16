@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Markdown from 'react-markdown'
 import { AREAS, areaDe } from '../data/matriz'
-import { chaveQuestao, idProva, listarProvas, questoesDaProva, topicosDaQuestao, type Prova, type Questao } from '../lib/questoes'
+import { bancaDe, chaveQuestao, idProva, listarProvas, partesDaProva, questoesDaProva, topicosDaQuestao, type Prova, type Questao } from '../lib/questoes'
+import { bancaPorId } from '../data/bancas'
+import SeletorBanca from '../components/SeletorBanca'
 import { getEstado, setEstado, useEstado, type ResultadoSimulado, type SimuladoAtual } from '../lib/storage'
 import { isoDia } from '../lib/rotina'
 import { avisar } from '../lib/aviso'
@@ -10,19 +12,21 @@ import Icone from '../components/Icone'
 import { ComandoMarcado } from './Exercicios'
 import { dadosAutoral, ehProvaAutoral, type PropostaRedacao } from '../lib/autorais'
 
-const DURACAO_MIN = 300
-const DIAS = {
-  1: { nome: '1º dia', areas: ['linguagens', 'ciencias-humanas'], resumo: 'Linguagens e Ciências Humanas' },
-  2: { nome: '2º dia', areas: ['ciencias-natureza', 'matematica'], resumo: 'Ciências da Natureza e Matemática' },
-} as const
 const nomeArea = (id: string) => areaDe(id as never).nome.split(',')[0].replace(' e suas Tecnologias', '')
-const PAGINA_INEP = (ano: number) => `https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos/${ano}`
 
-/** Questões de um dia da prova, na ordem da prova, só com a língua estrangeira escolhida. */
+/** Nome da parte do simulado ("1º dia", "1ª fase") de uma prova já feita. */
+function nomeParte(prova: string, dia: 1 | 2, ano?: number) {
+  const partes = partesDaProva(prova, ano ?? (Number(prova.match(/\d{4}/)?.[0]) || 2020))
+  return (partes.find((p) => p.id === dia) ?? partes[0]).nome
+}
+
+/** Questões de uma parte da prova (dia ou fase), na ordem da prova, só com a língua estrangeira escolhida. */
 export function questoesDoDia(qs: Questao[], dia: 1 | 2, lingua: string): Questao[] {
-  const areas = DIAS[dia].areas as readonly string[]
+  if (!qs.length) return []
+  const partes = partesDaProva(qs[0].prova ?? String(qs[0].year), qs[0].year)
+  const areas = (partes.find((p) => p.id === dia) ?? partes[0]).areas as readonly string[]
   return qs
-    .filter((q) => q.discipline && areas.includes(q.discipline))
+    .filter((q) => q.discipline && (areas.length === 0 || areas.includes(q.discipline)))
     .filter((q) => !q.language || q.language === lingua)
     .sort((a, b) => a.index - b.index)
 }
@@ -60,7 +64,7 @@ export default function Simulados() {
           <ul className="historico">
             {[...simulados].reverse().map((s) => (
               <li key={s.id}>
-                <span><b>{s.titulo}, {DIAS[s.dia].nome}</b><br /><small>{new Date(s.data).toLocaleDateString('pt-BR')}, {Math.floor(s.minutos / 60)}h{String(s.minutos % 60).padStart(2, '0')} de prova</small></span>
+                <span><b>{s.titulo}, {nomeParte(s.prova, s.dia)}</b><br /><small>{new Date(s.data).toLocaleDateString('pt-BR')}, {Math.floor(s.minutos / 60)}h{String(s.minutos % 60).padStart(2, '0')} de prova</small></span>
                 <b className="nota">{s.acertos}<small>/{s.total}</small></b>
               </li>
             ))}
@@ -74,57 +78,72 @@ export default function Simulados() {
 function Escolher() {
   const [provas, setProvas] = useState<Prova[] | null>(null)
   const [erro, setErro] = useState('')
+  const [banca, setBanca] = useState('enem')
   const [prova, setProva] = useState('')
   const [dia, setDia] = useState<1 | 2>(1)
   const [carregando, setCarregando] = useState(false)
   useEffect(() => {
-    listarProvas().then((ps) => { setProvas(ps); setProva(idProva(ps[0])) }).catch(() => setErro('Não foi possível carregar a lista de provas. Confira a internet.'))
+    listarProvas().then(setProvas).catch(() => setErro('Não foi possível carregar a lista de provas. Confira a internet.'))
   }, [])
-  const escolhida = provas?.find((p) => idProva(p) === prova)
+  const daBanca = useMemo(() => provas?.filter((p) => bancaDe(p) === banca) ?? null, [provas, banca])
+  useEffect(() => { if (daBanca?.length && !daBanca.some((p) => idProva(p) === prova)) setProva(idProva(daBanca[0])) }, [daBanca, prova])
+  const escolhida = daBanca?.find((p) => idProva(p) === prova)
+  const b = bancaPorId(banca)
+  const partes = b.partes(escolhida?.year ?? new Date().getFullYear())
+  const parte = partes.find((p) => p.id === dia) ?? partes[0]
 
   async function comecar() {
     if (!escolhida) return
     setCarregando(true)
     try {
-      const qs = questoesDoDia(await questoesDaProva(prova), dia, getEstado().perfil?.lingua ?? 'ingles')
+      const qs = questoesDoDia(await questoesDaProva(prova), parte.id, getEstado().perfil?.lingua ?? 'ingles')
       if (qs.length < 20) throw new Error('poucas questões')
-      const atual: SimuladoAtual = { prova, titulo: escolhida.title, dia, inicio: Date.now(), duracaoMin: DURACAO_MIN, respostas: {} }
+      const atual: SimuladoAtual = { prova, titulo: escolhida.title, dia: parte.id, inicio: Date.now(), duracaoMin: b.duracaoMin, respostas: {} }
       setEstado((e) => ({ ...e, simuladoAtual: atual }))
       window.scrollTo(0, 0)
     } catch {
-      setErro('Esta prova não tem questões suficientes para esse dia. Escolha outra.')
+      setErro('Esta prova não tem questões suficientes para essa parte. Escolha outra.')
     } finally {
       setCarregando(false)
     }
   }
 
+  const horas = `${b.duracaoMin / 60} horas`
   return (
     <div className="cartao formulario">
       <h2>Novo simulado</h2>
-      <p className="dica">Uma prova do ENEM, ou um simulado autoral do selfENEM, com cronômetro de 5 horas. Você só vê o gabarito quando entregar, como no dia da prova.</p>
+      <SeletorBanca valor={banca} aoMudar={(id) => { setBanca(id); setDia(1); setErro('') }} />
+      <p className="dica">{banca === 'enem' ? 'Uma prova do ENEM, ou um simulado autoral do selfENEM,' : `Uma prova real da ${b.nome}`} com cronômetro de {horas}. Você só vê o gabarito quando entregar, como no dia da prova.</p>
       {erro && <p className="erro">{erro}</p>}
       <label>Prova
-        <select value={prova} onChange={(e) => { setProva(e.target.value); setErro('') }} disabled={!provas}>
-          {!provas && <option>Carregando provas…</option>}
-          {provas?.map((p) => <option key={idProva(p)} value={idProva(p)}>{p.title}</option>)}
+        <select value={prova} onChange={(e) => { setProva(e.target.value); setErro('') }} disabled={!daBanca}>
+          {!daBanca && <option>Carregando provas…</option>}
+          {daBanca?.map((p) => <option key={idProva(p)} value={idProva(p)}>{p.title}</option>)}
         </select>
       </label>
-      <fieldset>
-        <legend>Dia</legend>
-        <div className="modos dois">
-          {([1, 2] as const).map((d) => (
-            <button key={d} type="button" role="radio" aria-checked={dia === d} className={`modo ${dia === d ? 'ativo' : ''}`} onClick={() => setDia(d)}>
-              <b>{DIAS[d].nome}</b><span>{DIAS[d].resumo}</span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      {partes.length > 1 && (
+        <fieldset>
+          <legend>Dia</legend>
+          <div className="modos dois">
+            {partes.map((p) => (
+              <button key={p.id} type="button" role="radio" aria-checked={parte.id === p.id} className={`modo ${parte.id === p.id ? 'ativo' : ''}`} onClick={() => setDia(p.id)}>
+                <b>{p.nome}</b><span>{p.resumo}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <div className="acoes">
         <button className="botao-primario" disabled={!escolhida || carregando} onClick={comecar}>
-          <Icone nome="relogio" tamanho={18} /> {carregando ? 'Preparando…' : 'Começar simulado de 5 horas'}
+          <Icone nome="relogio" tamanho={18} /> {carregando ? 'Preparando…' : `Começar simulado de ${horas}`}
         </button>
-        {escolhida && escolhida.tipo !== 'autoral' && <a className="botao-secundario" href={PAGINA_INEP(escolhida.year)} target="_blank" rel="noreferrer"><Icone nome="pdf" tamanho={18} /> PDF original no site do INEP</a>}
+        {escolhida && escolhida.tipo !== 'autoral' && <a className="botao-secundario" href={escolhida.fonte ?? b.paginaDoAno(escolhida.year)} target="_blank" rel="noreferrer"><Icone nome="pdf" tamanho={18} /> PDF original no site {banca === 'enem' ? 'do INEP' : `da ${b.nome}`}</a>}
       </div>
+      <details className="acervo">
+        <summary>Todas as provas em PDF ({b.nome})</summary>
+        <p className="dica">{b.descricao}. Os anos que ainda não estão no app para resolver aqui podem ser baixados direto do acervo oficial.</p>
+        <p><a href={b.acervo} target="_blank" rel="noreferrer">Abrir o acervo oficial {banca === 'enem' ? 'do INEP' : `da ${b.nome}`}</a></p>
+      </details>
     </div>
   )
 }
@@ -182,7 +201,7 @@ function Prova({ atual, lingua, aoEntregar }: { atual: SimuladoAtual; lingua: st
     <section className="simulado">
       <div className="simulado-barra">
         <div>
-          <b>{atual.titulo}, {DIAS[atual.dia].nome}</b>
+          <b>{atual.titulo}, {nomeParte(atual.prova, atual.dia)}</b>
           <small>{respondidas} de {qs?.length ?? '…'} respondidas</small>
         </div>
         <span className={`cronometro ${resta < 30 * 60_000 ? 'acabando' : ''}`} role="timer" aria-label="Tempo restante">{relogio(resta)}</span>
@@ -217,6 +236,7 @@ function Prova({ atual, lingua, aoEntregar }: { atual: SimuladoAtual; lingua: st
             {q.context && <div className="contexto"><Markdown>{q.context}</Markdown></div>}
             {q.files.filter((f) => !q.context?.includes(f)).map((f) => <img key={f} src={f} alt="" loading="lazy" />)}
             {q.alternativesIntroduction && <ComandoMarcado texto={q.alternativesIntroduction} />}
+            {q.alternatives.every((a) => !a.text && !a.file) && <p className="dica">As alternativas estão na imagem da questão. Escolha a letra:</p>}
             <ol className="alternativas">
               {q.alternatives.map((a) => (
                 <li key={a.letter}>
@@ -240,7 +260,7 @@ function Resultado({ r }: { r: ResultadoSimulado }) {
   return (
     <div className="cartao resultado">
       <h2>Resultado: {r.acertos} de {r.total} acertos</h2>
-      <p className="dica">{r.titulo}, {DIAS[r.dia].nome}, feito em {Math.floor(r.minutos / 60)}h{String(r.minutos % 60).padStart(2, '0')}. As questões erradas já entram na sua revisão da rotina.</p>
+      <p className="dica">{r.titulo}, {nomeParte(r.prova, r.dia)}, feito em {Math.floor(r.minutos / 60)}h{String(r.minutos % 60).padStart(2, '0')}. As questões erradas já entram na sua revisão da rotina.</p>
       {AREAS.filter((a) => r.porArea[a.id]).map((a) => {
         const x = r.porArea[a.id]
         const pct = Math.round((100 * x.acertos) / x.total)

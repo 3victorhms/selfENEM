@@ -3,7 +3,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 import Markdown from 'react-markdown'
 import { AREAS, TODOS_TOPICOS, areaDe, type AreaId } from '../data/matriz'
 import { buscaYoutube } from '../data/videos'
-import { chaveQuestao, idProva, listarProvas, montarLista, topicosDaQuestao, type Prova, type Questao } from '../lib/questoes'
+import { bancaDe, bancaDoId, chaveQuestao, idProva, listarProvas, montarLista, origemDaQuestao, rotuloProva, topicosDaQuestao, type Prova, type Questao } from '../lib/questoes'
+import { bancaPorId } from '../data/bancas'
+import SeletorBanca from '../components/SeletorBanca'
 import { setEstado, useEstado } from '../lib/storage'
 import { avisar } from '../lib/aviso'
 import Icone from '../components/Icone'
@@ -33,8 +35,16 @@ export function ComandoMarcado({ texto }: { texto: string }) {
 export default function Exercicios() {
   const [params] = useSearchParams()
   const { perfil, respostas } = useEstado()
-  const [anos, setAnos] = useState<Prova[]>([])
+  const [todasProvas, setTodasProvas] = useState<Prova[]>([])
+  const [banca, setBanca] = useState(() => bancaDoId(params.get('prova') ?? ''))
   const [escolhidos, setEscolhidos] = useState<string[]>([])
+  const anos = todasProvas.filter((p) => bancaDe(p) === banca)
+  // ao trocar de banca, começa com as 5 provas regulares mais recentes dela
+  const recentes = (ps: Prova[], b: string) => ps.filter((p) => bancaDe(p) === b && (!p.tipo || p.tipo === 'regular' || p.tipo === '1-fase')).slice(0, 5).map(idProva)
+  function trocarBanca(b: string) {
+    setBanca(b)
+    setEscolhidos(recentes(todasProvas, b))
+  }
   const [area, setArea] = useState<AreaId | ''>('')
   const [topico, setTopico] = useState(params.get('topico') ?? '')
   const [quantidade, setQuantidade] = useState(Number(params.get('quantidade')) || 10)
@@ -72,9 +82,9 @@ export default function Exercicios() {
   useEffect(() => {
     listarProvas()
       .then((ps) => {
-        setAnos(ps)
+        setTodasProvas(ps)
         const pedida = params.get('prova')
-        setEscolhidos(pedida && ps.some((p) => idProva(p) === pedida) ? [pedida] : ps.filter((p) => p.tipo !== 'reaplicacao').slice(0, 5).map(idProva))
+        setEscolhidos(pedida && ps.some((p) => idProva(p) === pedida) ? [pedida] : recentes(ps, banca))
       })
       .catch(() => setErro('Não foi possível carregar a lista de provas. Confira a conexão e recarregue a página.'))
   }, [])
@@ -117,7 +127,7 @@ export default function Exercicios() {
 
   const descricaoFiltro = [
     tpAtual ? tpAtual.nome : area ? AREAS.find((a) => a.id === area)!.nome : 'Todas as áreas',
-    `provas ${[...escolhidos].sort().join(', ').replaceAll('-reaplicacao', ' reaplicação')}`,
+    `${bancaPorId(banca).nome} ${anos.filter((p) => escolhidos.includes(idProva(p))).map(rotuloProva).reverse().join(', ')}`,
   ].join(', ')
 
   const respondidas = lista?.filter((q) => marcadas[chaveQuestao(q)]) ?? []
@@ -142,6 +152,7 @@ export default function Exercicios() {
         <label className="curto">Quantidade
           <input type="number" min={1} max={90} value={quantidade} onChange={(e) => setQuantidade(Number(e.target.value))} />
         </label>
+        <SeletorBanca valor={banca} aoMudar={trocarBanca} />
         <fieldset>
           <legend>Provas</legend>
           <div className="chips">
@@ -151,7 +162,7 @@ export default function Exercicios() {
                 <label key={a} className="chip">
                   <input type="checkbox" checked={escolhidos.includes(a)}
                     onChange={() => setEscolhidos(escolhidos.includes(a) ? escolhidos.filter((x) => x !== a) : [...escolhidos, a])} />
-                  {p.year}{p.tipo === 'reaplicacao' ? ' reaplicação' : ''}
+                  {rotuloProva(p)}
                 </label>
               )
             })}
@@ -191,11 +202,12 @@ export default function Exercicios() {
           <article key={chave} className="cartao questao" style={{ '--cor': cor } as React.CSSProperties}>
             <header className="questao-topo">
               <span>Questão {i + 1}</span>
-              <span className="questao-origem">ENEM {q.year}{q.prova?.endsWith('reaplicacao') ? ' (reaplicação)' : ''}, nº {q.index}</span>
+              <span className="questao-origem">{origemDaQuestao(q)}, nº {q.index}</span>
             </header>
             {q.context && <div className="contexto"><Markdown>{q.context}</Markdown></div>}
             {q.files.filter((f) => !q.context?.includes(f)).map((f) => <img key={f} src={f} alt="" loading="lazy" />)}
             {q.alternativesIntroduction && <ComandoMarcado texto={q.alternativesIntroduction} />}
+            {q.alternatives.every((a) => !a.text && !a.file) && <p className="dica">As alternativas estão na imagem da questão. Escolha a letra:</p>}
             <ol className="alternativas">
               {q.alternatives.map((a) => {
                 const cortada = (cortadas[chave] ?? []).includes(a.letter)

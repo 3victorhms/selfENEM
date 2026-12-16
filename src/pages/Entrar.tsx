@@ -58,7 +58,7 @@ export default function Entrar() {
       <div className="entrar-lado">
         <span className="marca"><span className="marca-sinal" aria-hidden="true" />selfENEM</span>
         <h1>Estude para o ENEM de graça, no seu ritmo.</h1>
-        <p>Rotina montada pela matriz do ENEM, questões de 15 provas anteriores e aulas organizadas por tópico. Seu progresso fica salvo na sua conta, no celular e no computador.</p>
+        <p>Rotina montada pela matriz do ENEM, questões de provas anteriores do ENEM e da FUVEST e aulas organizadas por tópico. Seu progresso fica salvo na sua conta, no celular e no computador.</p>
       </div>
       <form className="cartao entrar-form" onSubmit={enviarFormulario}>
         {modo !== 'codigo' && (

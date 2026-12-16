@@ -1,0 +1,173 @@
+[
+ {
+  "title": "FUVEST 2026 (1ª fase)",
+  "year": 2026,
+  "id": "fuvest-2026",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2026.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2026/"
+ },
+ {
+  "title": "FUVEST 2025 (1ª fase)",
+  "year": 2025,
+  "id": "fuvest-2025",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2025.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2025/"
+ },
+ {
+  "title": "FUVEST 2024 (1ª fase)",
+  "year": 2024,
+  "id": "fuvest-2024",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2024.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2024/"
+ },
+ {
+  "title": "FUVEST 2023 (1ª fase)",
+  "year": 2023,
+  "id": "fuvest-2023",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2023.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2023/"
+ },
+ {
+  "title": "FUVEST 2022 (1ª fase)",
+  "year": 2022,
+  "id": "fuvest-2022",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2022.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2022/"
+ },
+ {
+  "title": "FUVEST 2020 (1ª fase)",
+  "year": 2020,
+  "id": "fuvest-2020",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2020.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2020/"
+ },
+ {
+  "title": "FUVEST 2019 (1ª fase)",
+  "year": 2019,
+  "id": "fuvest-2019",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2019.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2019/"
+ },
+ {
+  "title": "FUVEST 2017 (1ª fase)",
+  "year": 2017,
+  "id": "fuvest-2017",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2017.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2017/"
+ },
+ {
+  "title": "FUVEST 2016 (1ª fase)",
+  "year": 2016,
+  "id": "fuvest-2016",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2016.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2016/"
+ },
+ {
+  "title": "FUVEST 2015 (1ª fase)",
+  "year": 2015,
+  "id": "fuvest-2015",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2015.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2015/"
+ },
+ {
+  "title": "FUVEST 2014 (1ª fase)",
+  "year": 2014,
+  "id": "fuvest-2014",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2014.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2014/"
+ },
+ {
+  "title": "FUVEST 2013 (1ª fase)",
+  "year": 2013,
+  "id": "fuvest-2013",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2013.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2013/"
+ },
+ {
+  "title": "FUVEST 2012 (1ª fase)",
+  "year": 2012,
+  "id": "fuvest-2012",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2012.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2012/"
+ },
+ {
+  "title": "FUVEST 2011 (1ª fase)",
+  "year": 2011,
+  "id": "fuvest-2011",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2011.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2011/"
+ },
+ {
+  "title": "FUVEST 2010 (1ª fase)",
+  "year": 2010,
+  "id": "fuvest-2010",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2010.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2010/"
+ },
+ {
+  "title": "FUVEST 2009 (1ª fase)",
+  "year": 2009,
+  "id": "fuvest-2009",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2009.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2009/"
+ },
+ {
+  "title": "FUVEST 2008 (1ª fase)",
+  "year": 2008,
+  "id": "fuvest-2008",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2008.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2008/"
+ },
+ {
+  "title": "FUVEST 2007 (1ª fase)",
+  "year": 2007,
+  "id": "fuvest-2007",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2007.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2007/"
+ },
+ {
+  "title": "FUVEST 2006 (1ª fase)",
+  "year": 2006,
+  "id": "fuvest-2006",
+  "banca": "fuvest",
+  "tipo": "1-fase",
+  "arquivo": "fuvest/questoes/fuvest-2006.json",
+  "fonte": "https://www.fuvest.br/acervo-vestibular-2006/"
+ }
+]
