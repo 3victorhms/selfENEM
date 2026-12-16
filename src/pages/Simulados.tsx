@@ -235,6 +235,7 @@ function Prova({ atual, lingua, aoEntregar }: { atual: SimuladoAtual; lingua: st
             {q.context && <div className="contexto"><Markdown>{q.context}</Markdown></div>}
             {q.files.filter((f) => !q.context?.includes(f)).map((f) => <img key={f} src={f} alt="" loading="lazy" />)}
             {q.alternativesIntroduction && <ComandoMarcado texto={q.alternativesIntroduction} />}
+            {q.alternatives.every((a) => !a.text && !a.file) && <p className="dica">As alternativas estão na imagem da questão. Escolha a letra:</p>}
             <ol className="alternativas">
               {q.alternatives.map((a) => (
                 <li key={a.letter}>
